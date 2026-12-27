@@ -40,24 +40,28 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>';
 const pages = {
-  home: "Обзор",
-  layers: "Стратегии",
-  sliders: "Фильтры",
-  list: "Списки",
-  test: "Тестирование",
-  pulse: "Диагностика",
-  download: "Обновления",
-  gear: "Настройки",
+  home: translate("Обзор"),
+  layers: translate("Стратегии"),
+  sliders: translate("Фильтры"),
+  list: translate("Списки"),
+  test: translate("Тестирование"),
+  pulse: translate("Диагностика"),
+  download: translate("Обновления"),
+  gear: translate("Настройки"),
 };
 const games = {
-    disabled: "Выключен",
-    all: "TCP и UDP",
-    tcp: "Только TCP",
-    udp: "Только UDP",
+    disabled: translate("Выключен"),
+    all: translate("TCP и UDP"),
+    tcp: translate("Только TCP"),
+    udp: translate("Только UDP"),
   },
-  ips = { none: "Выключен", any: "Все адреса", loaded: "По списку" },
+  ips = {
+    none: translate("Выключен"),
+    any: translate("Все адреса"),
+    loaded: translate("По списку"),
+  },
   modes = {
-    disabled: "Выключен",
+    disabled: translate("Выключен"),
     "ws-disorder": "WS Disorder",
     "ws-disorder2": "WS Disorder 2",
     "ws-fake": "WS Fake",
@@ -88,7 +92,7 @@ window.receive = ([id, result, error]) => {
   const p = pending.get(id);
   if (p) {
     pending.delete(id);
-    error ? p.no(Error(error)) : p.ok(result);
+    error ? p.no(Error(translate(error))) : p.ok(result);
   }
 };
 const btn = (a, t, c = "soft", k = "") =>
@@ -183,12 +187,12 @@ function modal(title, html, ok, fn, danger = false) {
   $("section").innerHTML =
     bar(
       '<span id="modalTitle">' + esc(title) + "</span>",
-      busy ? "" : ib("close", "close", "Закрыть"),
+      busy ? "" : ib("close", "close", translate("Закрыть")),
     ) +
     html +
     (ok
       ? '<div class="actions">' +
-        btn("close", "Отмена", "") +
+        btn("close", translate("Отмена"), "") +
         btn("ok", ok, danger ? "danger" : "primary") +
         "</div>"
       : "");
@@ -200,21 +204,27 @@ function modal(title, html, ok, fn, danger = false) {
 function fail(e) {
   busy = false;
   modal(
-    "Не удалось выполнить действие",
+    translate("Не удалось выполнить действие"),
     "<pre>" + esc(e.message || e) + "</pre>",
   );
 }
 function confirmAction(title, text, ok, fn, danger = false) {
   modal(title, "<p>" + esc(text) + "</p>", ok, fn, danger);
 }
-async function change(action, data = {}, text = "Применяем изменения…") {
+async function change(
+  action,
+  data = {},
+  text = translate("Применяем изменения…"),
+) {
   if (busy) return;
   busy = true;
   modal(
     text,
     '<p class="inline"><span class="inline spin">' +
       icon("refresh") +
-      '</span>Подтвердите действие в системном окне, если потребуется.</p><div id="progress"></div>',
+      translate(
+        '</span>Подтвердите действие в системном окне, если потребуется.</p><div id="progress"></div>',
+      ),
   );
   let timer;
   if (action === "test") {
@@ -225,9 +235,9 @@ async function change(action, data = {}, text = "Применяем измене
         if (f && !old.includes(f) && $("#progress")) {
           let r = await api("report", { name: f });
           $("#progress").innerHTML =
-            '<p class="spaced">Проверено ' +
+            translate('<p class="spaced">Проверено ') +
             Object.keys(r).length +
-            " из " +
+            translate(" из ") +
             data.names.length +
             "</p>" +
             scores(r);
@@ -241,15 +251,38 @@ async function change(action, data = {}, text = "Применяем измене
     busy = false;
     close();
     await refresh(true);
-    if (["diag", "log", "remove"].includes(action))
+    if (action === "diag")
+      return modal(
+        translate("Диагностика"),
+        translate(
+          "<p>Перед отправкой проверьте сетевые адреса в отчёте.</p><pre>",
+        ) +
+          esc(result) +
+          "</pre>",
+        translate("Сохранить отчёт"),
+        async () => {
+          if (await api("exportReport", { report: result, en: english }))
+            close();
+        },
+      );
+    if (pref("notifications") !== "off" && !["test", "log"].includes(action))
+      window.webkit.messageHandlers.native.postMessage(
+        JSON.stringify({
+          action: "notify",
+          data: translate(result || translate("Готово")),
+        }),
+      );
+    if (["log", "remove"].includes(action))
       modal(
-        { diag: "Диагностика", log: "Журнал службы", remove: "Служба удалена" }[
-          action
-        ],
+        {
+          diag: translate("Диагностика"),
+          log: translate("Журнал службы"),
+          remove: translate("Служба удалена"),
+        }[action],
         "<pre>" + esc(result) + "</pre>",
       );
     else if (action === "test") await report((await api("reports"))[0]);
-    else notice(result || "Готово");
+    else notice(translate(result) || translate("Готово"));
   } finally {
     clearInterval(timer);
     busy = false;
@@ -259,7 +292,7 @@ function navigation() {
   const n = (k) => btn("page:" + k, pages[k], k === page ? "current" : "", k);
   $("nav").innerHTML =
     ["home", "layers", "sliders", "list"].map(n).join("") +
-    "<small>Инструменты</small>" +
+    translate("<small>Инструменты</small>") +
     ["test", "pulse", "download"].map(n).join("");
   $("footer").innerHTML =
     n("gear") + "<p>Zapret 2.0.0 · " + esc(s.system) + "</p>";
@@ -339,15 +372,21 @@ function clock() {
   if (!$("#uptime") || !s.active) return;
   let v = Math.max(0, s.uptime + Math.floor((Date.now() - last) / 1000));
   $("#uptime").textContent =
-    "Время работы  ·  " +
+    translate("Время работы  ·  ") +
     [Math.floor(v / 3600), Math.floor(v / 60) % 60, v % 60]
       .map((x) => String(x).padStart(2, "0"))
       .join(":");
 }
 function filters() {
   return box(
-    row("game", "Игровой фильтр", "", "game", games[s.settings.game]),
-    row("globe", "Фильтр IPSet", "", "ip", ips[s.ip]),
+    row(
+      "game",
+      translate("Игровой фильтр"),
+      "",
+      "game",
+      games[s.settings.game],
+    ),
+    row("globe", translate("Фильтр IPSet"), "", "ip", ips[s.ip]),
     row("video", "YouTube WS", "", "ws", modes[s.settings.ws]),
   );
 }
@@ -359,44 +398,50 @@ function home() {
     (live ? "" : "off") +
     '"><canvas aria-hidden="true"></canvas><div class="title"><i class="dot"></i>' +
     (live
-      ? "Служба работает"
+      ? translate("Служба работает")
       : !ready
-        ? "Первый запуск"
+        ? translate("Первый запуск")
         : s.status === "failed"
-          ? "Ошибка службы"
-          : "Служба остановлена") +
+          ? translate("Ошибка службы")
+          : translate("Служба остановлена")) +
     '</div><p id="uptime">' +
     (ready
-      ? "Системная служба Zapret"
-      : "Установите службу для запуска Zapret") +
+      ? translate("Системная служба Zapret")
+      : translate("Установите службу для запуска Zapret")) +
     '</p><div class="actions">' +
     btn(
       live ? "stop" : ready ? "start" : "install",
-      live ? "Остановить" : ready ? "Запустить" : "Установить службу",
+      live
+        ? translate("Остановить")
+        : ready
+          ? translate("Запустить")
+          : translate("Установить службу"),
       "primary",
       "power",
     ) +
-    (live ? ib("restart", "refresh", "Перезапустить") : "") +
+    (live ? ib("restart", "refresh", translate("Перезапустить")) : "") +
     "</div></div>" +
-    bar("Управление") +
+    bar(translate("Управление")) +
     box(
       '<button class="row" data-act="profile">' +
         icon("layers") +
-        '<div class="grow"><h3>Стратегия</h3></div><span class="chip">' +
+        translate(
+          '<div class="grow"><h3>Стратегия</h3></div><span class="chip">',
+        ) +
         label(s.settings.profile) +
         icon("down") +
         "</span></button>",
       toggle(
         "power",
-        "Автозапуск",
-        "Запускать службу при загрузке системы",
+        translate("Автозапуск"),
+        translate("Запускать службу при загрузке системы"),
         "auto",
         s.auto,
       ),
     ) +
     bar(
-      "Фильтры",
-      '<button data-act="page:sliders">Все настройки ' +
+      translate("Фильтры"),
+      translate('<button data-act="page:sliders">Все настройки ') +
         icon("arrow") +
         "</button>",
     ) +
@@ -422,7 +467,7 @@ function profiles(query = "") {
             "</button>",
         )
         .join("")
-    : '<p class="row">Совпадений нет</p>';
+    : translate('<p class="row">Совпадений нет</p>');
 }
 async function render() {
   cancelAnimationFrame(waveFrame);
@@ -442,8 +487,11 @@ async function render() {
     "<h1>" +
     pages[page] +
     '</h1><div class="tools">' +
-    (page === "home" ? btn("log", "Журнал", "mini muted", "terminal") : "") +
-    ib("reload", "refresh", "Обновить состояние") +
+    (page === "home"
+      ? btn("log", translate("Журнал"), "mini muted", "terminal")
+      : "") +
+    ib("tray", "down", translate("Свернуть в трей")) +
+    ib("reload", "refresh", translate("Обновить состояние")) +
     "</div>";
   art.innerHTML = "";
   art.classList.remove("enter");
@@ -461,8 +509,10 @@ async function render() {
       break;
     case "layers":
       art.innerHTML =
-        '<div class="tools"><input type="search" placeholder="Поиск по 24 стратегиям" aria-label="Поиск" id="search">' +
-        btn("page:test", "Сравнить", "soft", "test") +
+        translate(
+          '<div class="tools"><input type="search" placeholder="Поиск по 24 стратегиям" aria-label="Поиск" id="search">',
+        ) +
+        btn("page:test", translate("Сравнить"), "soft", "test") +
         '</div><div class="box compact" id="results">' +
         profiles() +
         "</div>";
@@ -470,12 +520,14 @@ async function render() {
     case "sliders":
       art.innerHTML =
         filters() +
-        bar("Образцы UDP") +
+        bar(translate("Образцы UDP")) +
         box(
-          row("game", "Игры", "ACTIVE_GAME_UDP.bin", "fake:GAME"),
+          row("game", translate("Игры"), "ACTIVE_GAME_UDP.bin", "fake:GAME"),
           row("pulse", "Discord", "ACTIVE_DISCORD_UDP.bin", "fake:DISCORD"),
         ) +
-        '<p class="hint">Изменения применяются с перезапуском активной службы.</p>';
+        translate(
+          '<p class="hint">Изменения применяются с перезапуском активной службы.</p>',
+        );
       break;
     case "list":
       art.innerHTML = filesView();
@@ -483,17 +535,22 @@ async function render() {
       break;
     case "pulse":
       art.innerHTML =
+        '<p class="hint">' +
+        (s.missing?.length
+          ? translate("Отсутствуют команды · ") + esc(s.missing.join(", "))
+          : translate("Все системные команды доступны")) +
+        "</p>" +
         box(
           row(
             "pulse",
-            "Проверить систему",
-            "Профиль, сетевые интерфейсы, DNS и очередь NFQUEUE",
+            translate("Проверить систему"),
+            translate("Профиль, сетевые интерфейсы, DNS и очередь NFQUEUE"),
             "diag",
           ),
           row(
             "terminal",
-            "Журнал службы",
-            "Последние 100 записей systemd",
+            translate("Журнал службы"),
+            translate("Последние 100 записей systemd"),
             "log",
           ),
         ) +
@@ -501,8 +558,8 @@ async function render() {
         box(
           row(
             "trash",
-            "Очистить кэш",
-            "Stable, PTB, Canary и Development",
+            translate("Очистить кэш"),
+            translate("Stable, PTB, Canary и Development"),
             "cache",
           ),
         );
@@ -511,88 +568,194 @@ async function render() {
       art.innerHTML =
         box(
           row(
+            "download",
+            "Zapret Desktop 1.3.0",
+            english
+              ? "Check for an app update"
+              : "Проверить обновления приложения",
+            "desktopVersion",
+          ),
+          row(
+            "globe",
+            "GitHub",
+            translate("Открыть последний выпуск на GitHub"),
+            "releases",
+          ),
+          ...(s.repair
+            ? [
+                row(
+                  "refresh",
+                  s.pending
+                    ? translate("Завершить восстановление")
+                    : translate("Обновить службу"),
+                  translate("Версия службы · ") +
+                    s.release +
+                    translate(" · сохранить настройки и списки"),
+                  "upgrade",
+                ),
+              ]
+            : []),
+          ...(s.rollback && s.installed
+            ? [
+                row(
+                  "clock",
+                  translate("Откатить службу"),
+                  translate(
+                    "Вернуть предыдущую версию с её списками и настройками",
+                  ),
+                  "rollback",
+                ),
+              ]
+            : []),
+        ) +
+        bar("Flowseal") +
+        box(
+          row(
             "refresh",
-            "Проверить версию",
-            "Исходная сборка Flowseal 2.0.0",
+            translate("Проверить версию"),
+            translate("Исходная сборка Flowseal 2.0.0"),
             "version",
             version,
           ),
           toggle(
             "clock",
-            "Проверять при запуске",
-            "Показывать доступную версию без автоустановки",
+            translate("Проверять при запуске"),
+            translate("Показывать доступную версию без автоустановки"),
             "updates",
             c.updates,
           ),
         ) +
-        bar("Сетевые списки") +
+        bar(translate("Сетевые списки")) +
         box(
           row(
             "globe",
-            "Обновить IPSet",
-            "Загрузить подсети Flowseal и включить режим «По списку»",
+            translate("Обновить IPSet"),
+            translate(
+              "Загрузить подсети Flowseal и включить режим «По списку»",
+            ),
             "ips",
           ),
           row(
             "file",
-            "Обновить hosts",
-            "Просмотреть записи перед добавлением",
+            translate("Обновить hosts"),
+            translate("Просмотреть записи перед добавлением"),
             "preview",
           ),
           ...(s.hosts
-            ? [row("trash", "Убрать записи Zapret из hosts", "", "unhosts")]
+            ? [
+                row(
+                  "trash",
+                  translate("Убрать записи Zapret из hosts"),
+                  "",
+                  "unhosts",
+                ),
+              ]
             : []),
         );
       break;
     case "gear":
       art.innerHTML =
         box(
-          toggle("power", "Автозапуск", "При загрузке системы", "auto", s.auto),
+          toggle(
+            "power",
+            translate("Автозапуск"),
+            translate("При загрузке системы"),
+            "auto",
+            s.auto,
+          ),
           toggle(
             "refresh",
-            "Проверять обновления",
-            "При открытии приложения",
+            translate("Проверять обновления"),
+            translate("При открытии приложения"),
             "updates",
             c.updates,
           ),
         ) +
-        bar("Интерфейс") +
+        bar(translate("Интерфейс")) +
+        box(
+          row(
+            "sliders",
+            translate("Оформление"),
+            translate("Светлая или тёмная тема"),
+            "theme",
+            document.documentElement.classList.contains("light")
+              ? translate("Светлая")
+              : translate("Тёмная"),
+          ),
+          row(
+            "globe",
+            translate("Язык / Language"),
+            "",
+            "language",
+            english ? "English" : translate("Русский"),
+          ),
+          toggle(
+            "pulse",
+            translate("Уведомления"),
+            translate("Показывать результаты операций"),
+            "notifications",
+            pref("notifications") !== "off",
+          ),
+        ) +
         box(
           toggle(
             "pulse",
-            "Анимации",
+            translate("Анимации"),
             reduced.matches
-              ? "Отключены в настройках системы"
-              : "Волна и переходы между разделами",
+              ? translate("Отключены в настройках системы")
+              : translate("Волна и переходы между разделами"),
             "motion",
             motionEnabled,
           ),
         ) +
-        bar("Системная служба") +
+        bar(translate("Параметры службы")) +
+        box(
+          row(
+            "download",
+            translate("Экспорт настроек"),
+            translate("Сохранить параметры в JSON"),
+            "exportSettings",
+          ),
+          row(
+            "file",
+            translate("Импорт настроек"),
+            translate("Выбрать файл JSON"),
+            "openSettings",
+          ),
+          row(
+            "refresh",
+            translate("Сбросить настройки"),
+            translate("Списки останутся без изменений"),
+            "reset",
+          ),
+        ) +
+        bar(translate("Системная служба")) +
         box(
           ...(s.installed
             ? [
                 row(
                   "refresh",
-                  "Переустановить службу",
-                  "Восстановить файл systemd и перезапустить",
+                  translate("Переустановить службу"),
+                  translate("Восстановить файл systemd и перезапустить"),
                   "reinstall",
                 ),
                 row(
                   "trash",
-                  "Удалить службу",
-                  "С резервной копией настроек",
+                  translate("Удалить службу"),
+                  translate("С резервной копией настроек"),
                   "remove",
                 ),
               ]
-            : [row("download", "Установить службу", "", "install")]),
+            : [row("download", translate("Установить службу"), "", "install")]),
         ) +
-        bar("О приложении") +
-        "<p>Zapret Desktop 1.2 · " +
+        bar(translate("О приложении")) +
+        "<p>Zapret Desktop 1.3 · " +
         esc(s.system) +
         " / " +
         esc(s.arch) +
-        '</p><p>Flowseal 2.0.0 · nfqws2 1.0.9</p><p class="hint">Закрытие окна не останавливает запущенную службу.</p>';
+        translate(
+          '</p><p>Flowseal 2.0.0 · nfqws2 1.0.9</p><p class="hint">Закрытие окна не останавливает запущенную службу.</p>',
+        );
       break;
     case "test":
       await testPage();
@@ -609,54 +772,58 @@ async function render() {
 const listFiles = [
   [
     "list-general-user.txt",
-    "Мои домены",
-    "Добавьте свои домены для обработки.",
+    translate("Мои домены"),
+    translate("Добавьте свои домены для обработки."),
   ],
   [
     "list-exclude-user.txt",
-    "Мои исключения",
-    "Эти домены будут исключены из обработки.",
+    translate("Мои исключения"),
+    translate("Эти домены будут исключены из обработки."),
   ],
   [
     "ipset-exclude-user.txt",
-    "Мои исключения IP",
-    "Исключите отдельные адреса или целые подсети.",
+    translate("Мои исключения IP"),
+    translate("Исключите отдельные адреса или целые подсети."),
   ],
   [
     "list-general.txt",
-    "Основные домены",
-    "Общий список доменов для стратегий Zapret.",
+    translate("Основные домены"),
+    translate("Общий список доменов для стратегий Zapret."),
   ],
   [
     "list-google.txt",
-    "Google и YouTube",
-    "Домены сервисов Google и видеопотоков YouTube.",
+    translate("Google и YouTube"),
+    translate("Домены сервисов Google и видеопотоков YouTube."),
   ],
   [
     "list-exclude.txt",
-    "Исключения",
-    "Общие исключения для доменных стратегий.",
+    translate("Исключения"),
+    translate("Общие исключения для доменных стратегий."),
   ],
   [
     "ipset-all.txt",
-    "Активный IPSet",
-    "Сохранение меняет режим фильтра. Обновление IPSet заменит этот файл.",
+    translate("Активный IPSet"),
+    translate(
+      "Сохранение меняет режим фильтра. Обновление IPSet заменит этот файл.",
+    ),
   ],
   [
     "ipset-exclude.txt",
-    "Исключения IP",
-    "Локальные и служебные сети, исключённые из обработки.",
+    translate("Исключения IP"),
+    translate("Локальные и служебные сети, исключённые из обработки."),
   ],
   [
     "ipset-all.txt.backup",
-    "Резервный IPSet",
-    "Применяется в режиме «По списку». При выходе из него копия заменяется активным списком.",
+    translate("Резервный IPSet"),
+    translate(
+      "Применяется в режиме «По списку». При выходе из него копия заменяется активным списком.",
+    ),
   ],
 ];
 const groups = [
-  ["Личные", [0, 1, 2]],
-  ["Домены", [3, 4, 5]],
-  ["IP-адреса", [6, 7, 8]],
+  [translate("Личные"), [0, 1, 2]],
+  [translate("Домены"), [3, 4, 5]],
+  [translate("IP-адреса"), [6, 7, 8]],
 ];
 let opened = null;
 function dirtyState() {
@@ -722,13 +889,13 @@ function filesView() {
     '<div class="listlayout"><div class="filetree">' +
     tree +
     '</div><div class="listbody">' +
-    '<select id="filepick" aria-label="Файл из lists">' +
+    translate('<select id="filepick" aria-label="Файл из lists">') +
     picker +
     "</select>" +
     '<div class="listtitle"><h2>' +
     title +
     "</h2>" +
-    ib("previous", "clock", "Открыть предыдущую версию") +
+    ib("previous", "clock", translate("Открыть предыдущую версию")) +
     "</div>" +
     '<p class="listpath">' +
     (s.installed ? "/opt/zapret-dy/lists/" : "lists/") +
@@ -737,19 +904,25 @@ function filesView() {
     '<p class="listhelp">' +
     help +
     " " +
-    (name.startsWith("ipset-") ? "Один IP или CIDR" : "Один домен") +
-    " на строку. <code>#</code> — комментарий.</p>" +
-    '<div class="editbox"><div class="findline"><input id="find" type="search" placeholder="Поиск в файле" aria-label="Поиск в файле" disabled><small id="matches"></small>' +
-    ib("findprev", "right", "Предыдущее совпадение") +
-    ib("findnext", "right", "Следующее совпадение") +
+    (name.startsWith("ipset-")
+      ? translate("Один IP или CIDR")
+      : translate("Один домен")) +
+    translate(" на строку. <code>#</code> — комментарий.</p>") +
+    translate(
+      '<div class="editbox"><div class="findline"><input id="find" type="search" placeholder="Поиск в файле" aria-label="Поиск в файле" disabled><small id="matches"></small>',
+    ) +
+    ib("findprev", "right", translate("Предыдущее совпадение")) +
+    ib("findnext", "right", translate("Следующее совпадение")) +
     "</div>" +
     '<textarea id="editor" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off" aria-label="' +
     name +
     '" disabled></textarea>' +
-    '<div class="liststatus"><small id="count">Загрузка…</small><small id="dirty"></small></div></div>' +
+    translate(
+      '<div class="liststatus"><small id="count">Загрузка…</small><small id="dirty"></small></div></div>',
+    ) +
     '<div class="listbuttons">' +
-    btn("discard", "Сбросить", "soft") +
-    btn("save", "Сохранить", "primary", "check") +
+    btn("discard", translate("Сбросить"), "soft") +
+    btn("save", translate("Сохранить"), "primary", "check") +
     "</div></div></div>"
   );
 }
@@ -771,7 +944,7 @@ async function loadList() {
   if (!s.installed) {
     $(".listbuttons").innerHTML = btn(
       "install",
-      "Установить службу для правки",
+      translate("Установить службу для правки"),
       "primary",
     );
   }
@@ -786,11 +959,11 @@ function count() {
   else drafts.delete(file);
   dirtyState();
   const n = text.match(/^[^\S\r\n]*[^#\s]/gm)?.length || 0;
-  $("#count").textContent = "Записей — " + n.toLocaleString("ru-RU");
+  $("#count").textContent = translate("Записей — ") + n.toLocaleString("ru-RU");
   $("#dirty").textContent = dirty
-    ? "Не сохранено"
+    ? translate("Не сохранено")
     : !s.installed
-      ? "Только чтение"
+      ? translate("Только чтение")
       : "";
   for (const k of ["save", "discard"]) {
     const button = $('[data-act="' + k + '"]');
@@ -812,11 +985,11 @@ function findInList(direction) {
     positions.push(at);
   const total = positions.length;
   if (!total) {
-    display.textContent = "Нет совпадений";
+    display.textContent = translate("Нет совпадений");
     return;
   }
   if (!direction) {
-    display.textContent = "Найдено " + total;
+    display.textContent = translate("Найдено ") + total;
     return;
   }
   let i = positions.findIndex(
@@ -835,17 +1008,39 @@ function findInList(direction) {
   );
   display.textContent = i + 1 + " / " + total;
 }
-async function previousList() {
+async function previousList(number) {
+  if (number === undefined && opened.versions?.length > 1)
+    return modal(
+      translate("История изменений"),
+      translate("<label>Версия") +
+        select(
+          "history",
+          Object.fromEntries(
+            opened.versions.map((v) => [
+              v.index,
+              v.index + 1 + " · " + new Date(v.date * 1000).toLocaleString(),
+            ]),
+          ),
+          0,
+        ) +
+        "</label>",
+      translate("Открыть"),
+      () => previousList(Number($("#history").value)),
+    );
   const i = file,
     field = $("#editor");
-  const prior = await api("document", { index: i, previous: true });
+  const prior = await api("document", { index: i, previous: true, number });
   if (!field.isConnected || i !== file) return;
   if (prior.revision !== opened.revision)
-    throw Error("Файл изменился. Обновите список перед восстановлением.");
+    throw Error(
+      translate("Файл изменился. Обновите список перед восстановлением."),
+    );
   confirmAction(
-    "Открыть предыдущую версию?",
-    "Она заменит текст в редакторе. Изменения попадут на диск только после сохранения.",
-    "Открыть",
+    translate("Открыть предыдущую версию?"),
+    translate(
+      "Она заменит текст в редакторе. Изменения попадут на диск только после сохранения.",
+    ),
+    translate("Открыть"),
     () => {
       close();
       field.value = prior.text;
@@ -880,9 +1075,9 @@ function scores(r) {
         row(
           "pulse",
           label(n),
-          "Обрывов 16–20 КБ — " + x.stalls,
+          translate("Обрывов 16–20 КБ — ") + x.stalls,
           "detail:" + n,
-          x.score + " ответов",
+          x.score + translate(" ответов"),
         ),
       )
       .join("") +
@@ -893,9 +1088,10 @@ let results;
 async function report(name) {
   results = await api("report", { name });
   modal(
-    "Результаты проверки",
-    "<p>По числу ответов HTTP и TLS. Ответ с ошибкой сайта тоже учитывается.</p>" +
-      scores(results),
+    translate("Результаты проверки"),
+    translate(
+      "<p>По числу ответов HTTP и TLS. Ответ с ошибкой сайта тоже учитывается.</p>",
+    ) + scores(results),
   );
 }
 async function testPage() {
@@ -904,16 +1100,23 @@ async function testPage() {
     '<div class="tools">' +
     select(
       "suite",
-      { normal: "HTTP, TLS и ping", dpi: "DPI · 16–20 КБ" },
+      {
+        normal: translate("HTTP, TLS и ping"),
+        dpi: translate("DPI · 16–20 КБ"),
+      },
       "normal",
     ) +
-    btn("run", "Начать тест", "primary", "test") +
-    '</div><p class="hint">На время проверки служба приостановится. После теста вернутся прежние настройки.</p>' +
+    btn("run", translate("Начать тест"), "primary", "test") +
+    translate(
+      '</div><p class="hint">На время проверки служба приостановится. После теста вернутся прежние настройки.</p>',
+    ) +
     bar(
-      "Стратегии для проверки",
+      translate("Стратегии для проверки"),
       btn(
         "all",
-        selection.size === s.profiles.length ? "Снять выбор" : "Выбрать все",
+        selection.size === s.profiles.length
+          ? translate("Снять выбор")
+          : translate("Выбрать все"),
         "link",
       ),
     ) +
@@ -935,7 +1138,7 @@ async function testPage() {
     files = await api("reports");
   if (files.length)
     history.innerHTML =
-      bar("История") +
+      bar(translate("История")) +
       box(
         ...files.map((n) =>
           row(
@@ -957,10 +1160,14 @@ const setting = (data) => change("settings", data);
 function guard() {
   if (s.installed) return true;
   confirmAction(
-    "Служба не установлена",
-    "Установить системную службу и включить автозапуск?",
-    "Установить",
-    () => change("install", {}, "Устанавливаем службу…"),
+    s.repair
+      ? translate("Обновить службу?")
+      : translate("Служба не установлена"),
+    s.repair
+      ? translate("Восстановить файлы службы?")
+      : translate("Установить системную службу и включить автозапуск?"),
+    translate("Установить"),
+    () => change("install", {}, translate("Устанавливаем службу…")),
   );
   return false;
 }
@@ -977,6 +1184,81 @@ async function action(key) {
       page = v;
       $("main").scrollTop = 0;
       return render();
+    case "desktopVersion": {
+      const release = await api("latest");
+      if (!release)
+        return notice(english ? "Up to date" : "Установлена последняя версия");
+      return confirmAction(
+        "Zapret Desktop " + release.tag,
+        english
+          ? "Download the DEB, verify its SHA-256 and open it in your system installer? After installation, reopen Zapret and update the service."
+          : "Скачать DEB, проверить SHA-256 и открыть в системном установщике? Затем заново откройте Zapret и обновите службу.",
+        english ? "Download" : "Скачать",
+        () => change("package", { tag: release.tag }),
+      );
+    }
+    case "tray":
+    case "releases":
+      return api(a);
+    case "language":
+      if (drafts.size)
+        throw Error(translate("Сохраните или сбросьте черновики."));
+      setPref("language", english ? "ru" : "en");
+      location.reload();
+      return;
+    case "theme":
+      setPref(
+        "theme",
+        document.documentElement.classList.toggle("light") ? "light" : "dark",
+      );
+      return render();
+    case "notifications":
+      setPref(a, pref(a) === "off" ? "on" : "off");
+      return render();
+    case "exportSettings":
+      if (await api(a, { en: english })) notice(translate("Готово"));
+      return;
+    case "openSettings": {
+      if (!guard()) return;
+      const settings = await api(a, { en: english });
+      if (settings)
+        return confirmAction(
+          translate("Применить настройки?"),
+          settings.profile +
+            " · TCP " +
+            settings.tcp +
+            " · UDP " +
+            settings.udp,
+          translate("Применить"),
+          () => change("import", { settings }),
+        );
+      return;
+    }
+    case "reset":
+      if (!guard()) return;
+      return confirmAction(
+        translate("Сбросить настройки?"),
+        translate("Списки останутся без изменений"),
+        translate("Сбросить"),
+        () => change(a),
+        true,
+      );
+    case "upgrade":
+    case "rollback":
+      if (drafts.size)
+        throw Error(translate("Сохраните или сбросьте черновики."));
+      return confirmAction(
+        a === "rollback"
+          ? translate("Откатить службу?")
+          : translate("Обновить службу?"),
+        a === "rollback"
+          ? translate("Вернутся параметры и списки из резервной копии.")
+          : translate(
+              "Перед обновлением будет создана резервная копия. Активная служба перезапустится.",
+            ),
+        translate("Продолжить"),
+        () => change(a),
+      );
     case "motion":
       motionEnabled = !motionEnabled;
       try {
@@ -986,14 +1268,16 @@ async function action(key) {
       return render();
     case "reload":
       await refresh(true);
-      notice("Состояние обновлено");
+      notice(translate("Состояние обновлено"));
       return;
     case "version":
       version = await api("versions");
       await render();
       return modal(
-        "Версия Flowseal",
-        "<p>Исходная сборка — 2.0.0<br>Последняя версия на GitHub — " +
+        translate("Версия Flowseal"),
+        translate(
+          "<p>Исходная сборка — 2.0.0<br>Последняя версия на GitHub — ",
+        ) +
           esc(version) +
           "</p>",
       );
@@ -1008,9 +1292,11 @@ async function action(key) {
       return previousList();
     case "discard":
       return confirmAction(
-        "Сбросить правки?",
-        "Заново откроется файл с диска. Черновики других файлов сохранятся.",
-        "Сбросить",
+        translate("Сбросить правки?"),
+        translate(
+          "Заново откроется файл с диска. Черновики других файлов сохранятся.",
+        ),
+        translate("Сбросить"),
         () => {
           drafts.delete(file);
           close();
@@ -1027,18 +1313,22 @@ async function action(key) {
         el.checked = on;
         if (on) selection.add(el.value);
       });
-      $('[data-act="all"]').textContent = on ? "Снять выбор" : "Выбрать все";
+      $('[data-act="all"]').textContent = on
+        ? translate("Снять выбор")
+        : translate("Выбрать все");
       return;
     }
     case "cache": {
       const paths = await api("cache");
-      if (!paths.length) return notice("Кэш Discord не найден");
+      if (!paths.length) return notice(translate("Кэш Discord не найден"));
       return modal(
-        "Очистить кэш Discord?",
-        "<p>Сначала закройте Discord. Будут удалены только эти каталоги.</p><pre>" +
+        translate("Очистить кэш Discord?"),
+        translate(
+          "<p>Сначала закройте Discord. Будут удалены только эти каталоги.</p><pre>",
+        ) +
           esc(paths.join("\n")) +
           "</pre>",
-        "Очистить",
+        translate("Очистить"),
         () => change("clear", { paths }),
         true,
       );
@@ -1070,8 +1360,10 @@ async function action(key) {
         .join("\n\n");
       return modal(
         label(v),
-        "<p>Код ответа, байты и секунды</p><pre>" + esc(text) + "</pre>",
-        "Применить стратегию",
+        translate("<p>Код ответа, байты и секунды</p><pre>") +
+          esc(text) +
+          "</pre>",
+        translate("Применить стратегию"),
         () => setting({ profile: v }),
       );
     }
@@ -1080,35 +1372,41 @@ async function action(key) {
   switch (a) {
     case "profile":
       return modal(
-        "Стратегия",
-        "<p>Смена стратегии перезапустит активную службу.</p><label>Профиль" +
+        translate("Стратегия"),
+        translate(
+          "<p>Смена стратегии перезапустит активную службу.</p><label>Профиль",
+        ) +
           select(
             "mode",
             Object.fromEntries(s.profiles.map((n) => [n, label(n)])),
             c.profile,
           ) +
           "</label>",
-        "Применить",
+        translate("Применить"),
         () => setting({ profile: $("#mode").value }),
       );
     case "set":
       if (v === c.profile) return;
       return confirmAction(
         label(v),
-        "Применить стратегию и перезапустить службу, если она активна?",
-        "Применить",
+        translate(
+          "Применить стратегию и перезапустить службу, если она активна?",
+        ),
+        translate("Применить"),
         () => setting({ profile: v }),
       );
     case "game":
       modal(
-        "Игровой фильтр",
-        "<p>Порты через запятую или диапазон, например 1024-5000,8000.</p><label>Протоколы" +
+        translate("Игровой фильтр"),
+        translate(
+          "<p>Порты через запятую или диапазон, например 1024-5000,8000.</p><label>Протоколы",
+        ) +
           select("mode", games, c.game) +
           "</label>" +
           ["tcp", "udp"]
             .map(
               (k) =>
-                "<label>Порты " +
+                translate("<label>Порты ") +
                 k.toUpperCase() +
                 '<input id="' +
                 k +
@@ -1117,7 +1415,7 @@ async function action(key) {
                 '"></label>',
             )
             .join(""),
-        "Сохранить",
+        translate("Сохранить"),
         () => {
           const d = { game: $("#mode").value };
           for (const k of ["tcp", "udp"])
@@ -1133,7 +1431,9 @@ async function action(key) {
                   );
                 })
               )
-                return notice("Проверьте диапазон портов от 1 до 65535");
+                return notice(
+                  translate("Проверьте диапазон портов от 1 до 65535"),
+                );
               d[k] = spec;
             }
           return setting(d);
@@ -1144,15 +1444,17 @@ async function action(key) {
     case "ip": {
       const ip = a === "ip";
       return modal(
-        ip ? "Фильтр IPSet" : "YouTube WS",
+        ip ? translate("Фильтр IPSet") : "YouTube WS",
         "<p>" +
           (ip
-            ? "«Все адреса» снимает ограничение по подсетям. Это может увеличить нагрузку."
-            : "Выберите режим обработки соединений Googlevideo.") +
-          "</p><label>Режим" +
+            ? translate(
+                "«Все адреса» снимает ограничение по подсетям. Это может увеличить нагрузку.",
+              )
+            : translate("Выберите режим обработки соединений Googlevideo.")) +
+          translate("</p><label>Режим") +
           select("mode", ip ? ips : modes, ip ? s.ip : c.ws) +
           "</label>",
-        "Сохранить",
+        translate("Сохранить"),
         () =>
           ip
             ? change("ip", { mode: $("#mode").value })
@@ -1162,13 +1464,15 @@ async function action(key) {
     case "fake": {
       const r = await api("samples");
       return modal(
-        v === "GAME" ? "Образец для игр" : "Образец для Discord",
-        "<p>Текущий файл — " +
-          esc(r[v] || "пользовательский") +
-          "</p><label>Образец UDP" +
+        v === "GAME"
+          ? translate("Образец для игр")
+          : translate("Образец для Discord"),
+        translate("<p>Текущий файл — ") +
+          esc(r[v] || translate("пользовательский")) +
+          translate("</p><label>Образец UDP") +
           select("mode", Object.fromEntries(r.names.map((x) => [x, x])), r[v]) +
           "</label>",
-        "Заменить",
+        translate("Заменить"),
         () => change("fake", { target: v, name: $("#mode").value }),
       );
     }
@@ -1186,60 +1490,71 @@ async function action(key) {
     case "remove":
       if (drafts.size) {
         throw Error(
-          "Сохраните или сбросьте черновики в разделе «Списки» перед удалением службы.",
+          translate(
+            "Сохраните или сбросьте черновики в разделе «Списки» перед удалением службы.",
+          ),
         );
       }
       return confirmAction(
-        "Удалить службу?",
-        "Служба остановится. Записи Zapret будут удалены из hosts, настройки останутся в резервной копии. Окно приложения сохранится.",
-        "Удалить",
+        translate("Удалить службу?"),
+        translate(
+          "Служба остановится. Записи Zapret будут удалены из hosts, настройки останутся в резервной копии. Окно приложения сохранится.",
+        ),
+        translate("Удалить"),
         () => change("remove"),
         true,
       );
     case "reinstall":
       return confirmAction(
-        "Переустановить службу?",
-        "Файл systemd будет восстановлен, служба запустится с текущими настройками.",
-        "Переустановить",
+        translate("Переустановить службу?"),
+        translate(
+          "Файл systemd будет восстановлен, служба запустится с текущими настройками.",
+        ),
+        translate("Переустановить"),
         () => change("reinstall"),
       );
     case "preview": {
       const r = await api("preview");
       return modal(
-        "Изменения /etc/hosts",
-        "<p>Просмотрите записи Flowseal. Существующий блок Zapret будет заменён. Сохранится резервная копия.</p><pre>" +
+        translate("Изменения /etc/hosts"),
+        translate(
+          "<p>Просмотрите записи Flowseal. Существующий блок Zapret будет заменён. Сохранится резервная копия.</p><pre>",
+        ) +
           esc(r.text) +
           "</pre>",
-        "Добавить",
+        translate("Добавить"),
         () => change("hosts", { sha: r.sha }),
       );
     }
     case "unhosts":
       return confirmAction(
-        "Убрать записи?",
-        "Будет удалён только блок Zapret из /etc/hosts.",
-        "Убрать",
+        translate("Убрать записи?"),
+        translate("Будет удалён только блок Zapret из /etc/hosts."),
+        translate("Убрать"),
         () => change("unhosts"),
         true,
       );
     case "run": {
-      if (!selection.size) return notice("Выберите хотя бы одну стратегию");
+      if (!selection.size)
+        return notice(translate("Выберите хотя бы одну стратегию"));
       const dpi = $("#suite").value === "dpi";
       return confirmAction(
-        "Начать тест?",
-        "Выбрано стратегий — " +
+        translate("Начать тест?"),
+        translate("Выбрано стратегий — ") +
           selection.size +
-          ". Будут отправлены сетевые запросы. " +
+          translate(". Будут отправлены сетевые запросы. ") +
           (dpi
-            ? "На время проверки IPSet переключится в режим «Все адреса». "
+            ? translate(
+                "На время проверки IPSet переключится в режим «Все адреса». ",
+              )
             : "") +
-          "Не закрывайте приложение до завершения.",
-        "Начать",
+          translate("Не закрывайте приложение до завершения."),
+        translate("Начать"),
         () =>
           change(
             "test",
             { names: [...selection], dpi },
-            "Проверяем стратегии…",
+            translate("Проверяем стратегии…"),
           ),
       );
     }
@@ -1292,7 +1607,9 @@ document.addEventListener("change", (e) => {
   if (e.target.closest(".choices")) {
     selection[e.target.checked ? "add" : "delete"](e.target.value);
     $('[data-act="all"]').textContent =
-      selection.size === s.profiles.length ? "Снять выбор" : "Выбрать все";
+      selection.size === s.profiles.length
+        ? translate("Снять выбор")
+        : translate("Выбрать все");
   }
 });
 window.addEventListener("resize", wave);
@@ -1304,9 +1621,11 @@ refresh(true)
   .then(async () => {
     if (s.settings.updates) {
       try {
+        const desktop = await api("latest").catch(() => null);
+        if (desktop?.tag) notice("Zapret Desktop " + desktop.tag);
         version = await api("versions");
-        if (version.replace(/^v/i, "") !== "2.0.0")
-          notice("Версия Flowseal на GitHub — " + version);
+        if (!desktop?.tag && version.replace(/^v/i, "") !== "2.0.0")
+          notice(translate("Версия Flowseal на GitHub — ") + version);
       } catch {}
     }
   })

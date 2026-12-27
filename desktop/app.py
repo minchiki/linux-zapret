@@ -53,6 +53,7 @@ public = {
     "document",
     "preview",
     "versions",
+    "latest",
     "reports",
     "report",
     "cache",
@@ -68,10 +69,25 @@ def reply(i, data, error):
     return False
 
 
+def open_package(i, path):
+    from gi.repository import Gio
+
+    try:
+        Gio.AppInfo.launch_default_for_uri(path.as_uri(), None)
+        reply(i, str(path), None)
+    except GLib.Error:
+        reply(i, None, "DEB: " + str(path))
+    return False
+
+
 def worker(req):
     i = req["id"]
     try:
         action = req["action"]
+        if action == "package":
+            path = controller.fetch_deb(req["data"]["tag"])
+            GLib.idle_add(open_package, i, path)
+            return
         if action in public:
             value = controller.public(action, req["data"])
         else:
@@ -99,10 +115,140 @@ def worker(req):
         GLib.idle_add(reply, i, None, str(e))
 
 
+import shutil
+
+
+prefs = Path(GLib.get_user_config_dir()) / "zapret-desktop/window.json"
+try:
+    geometry = json.loads(prefs.read_text())
+    width, height, x, y = map(int, geometry)
+    window.set_default_size(min(width, area.width), min(height, area.height))
+    window.set_position(Gtk.WindowPosition.NONE)
+    window.move(
+        max(area.x, min(x, area.x + area.width - 100)),
+        max(area.y, min(y, area.y + area.height - 80)),
+    )
+except (OSError, ValueError, TypeError):
+    pass
+
+
+def remember(*args):
+    try:
+        prefs.parent.mkdir(exist_ok=True, parents=True)
+        prefs.write_text(json.dumps([*window.get_size(), *window.get_position()]))
+    except OSError:
+        pass
+
+
+def make_indicator():
+    try:
+        gi.require_version("AyatanaAppIndicator3", "0.1")
+        from gi.repository import AyatanaAppIndicator3 as A
+    except (ImportError, ValueError):
+        return None
+    item = A.Indicator.new(
+        "zapret-desktop", "zapret-desktop", A.IndicatorCategory.APPLICATION_STATUS
+    )
+    menu = Gtk.Menu()
+    for title, fn in [("Zapret", window.present), ("Exit / Выход", window.close)]:
+        row = Gtk.MenuItem(label=title)
+        row.connect("activate", lambda _, f=fn: f())
+        menu.append(row)
+    menu.show_all()
+    item.set_menu(menu)
+    item.set_status(A.IndicatorStatus.ACTIVE)
+    return item
+
+
+indicator = make_indicator()
+
+
+def local(req):
+    action = req["action"]
+    data = req["data"]
+    if action == "tray":
+        if not indicator or not indicator.get_property("connected"):
+            raise ValueError(
+                "Системный трей недоступен. Проверьте поддержку AppIndicator."
+            )
+        remember()
+        window.hide()
+        return True
+    if action == "releases":
+        from gi.repository import Gio
+
+        Gio.AppInfo.launch_default_for_uri(
+            "https://github.com/minchiki/linux-zapret/releases/latest", None
+        )
+        return True
+    opening = action == "openSettings"
+    english = data.get("en")
+    title = (
+        ("Open" if opening else "Save")
+        if english
+        else ("Открыть" if opening else "Сохранить")
+    )
+    dialog = Gtk.FileChooserDialog(
+        title=title,
+        transient_for=window,
+        action=Gtk.FileChooserAction.OPEN if opening else Gtk.FileChooserAction.SAVE,
+    )
+    dialog.add_buttons(
+        "Cancel" if english else "Отмена",
+        Gtk.ResponseType.CANCEL,
+        title,
+        Gtk.ResponseType.OK,
+    )
+    if not opening:
+        dialog.set_do_overwrite_confirmation(True)
+        dialog.set_current_name(
+            "zapret-settings.json"
+            if action == "exportSettings"
+            else "zapret-report.txt"
+        )
+    try:
+        if dialog.run() != Gtk.ResponseType.OK:
+            return None
+        path = Path(dialog.get_filename())
+    finally:
+        dialog.destroy()
+    if opening:
+        if not path.is_file() or path.stat().st_size > 16384:
+            raise ValueError("Нужен JSON до 16 КБ")
+        return controller.import_settings(
+            json.loads(path.read_text(encoding="utf-8-sig"))
+        )
+    text = (
+        json.dumps(controller.public("state", {})["settings"], indent=2)
+        if action == "exportSettings"
+        else str(data["report"])
+    )
+    path.write_text(text + "\n", encoding="utf-8")
+    return True
+
+
 def message(_, result):
     if web.get_uri() != uri:
         return
     req = json.loads(result.get_js_value().to_string())
+    if req["action"] in (
+        "openSettings",
+        "exportSettings",
+        "exportReport",
+        "tray",
+        "releases",
+    ):
+        try:
+            reply(req["id"], local(req), None)
+        except Exception as e:
+            reply(req["id"], None, str(e))
+        return
+    if req["action"] == "notify":
+        if shutil.which("notify-send"):
+            sp.Popen(
+                ["notify-send", "-a", "Zapret", "--", "Zapret", str(req["data"])[:200]]
+            )
+        return
     if req["action"] == "dirty":
         global dirty
         dirty = bool(req["data"])
@@ -114,6 +260,7 @@ manager.connect("script-message-received::native", message)
 
 
 def closing(*_):
+    remember()
     if busy.locked():
         dlg = Gtk.MessageDialog(
             transient_for=window,

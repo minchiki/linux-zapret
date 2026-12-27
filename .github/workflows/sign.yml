@@ -1,0 +1,24 @@
+name: Sign release checksums
+on: workflow_dispatch
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+      - name: Verify DEB and sign release manifest
+        run: |
+          grep '  zapret-desktop.deb$' release/SHA256SUMS.txt | (cd dist && sha256sum --check)
+          cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json release/SHA256SUMS.txt
+          cosign verify-blob --bundle SHA256SUMS.sigstore.json --certificate-identity https://github.com/minchiki/linux-zapret/.github/workflows/sign.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com release/SHA256SUMS.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: signature
+          path: SHA256SUMS.sigstore.json

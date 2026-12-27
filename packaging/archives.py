@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 DIST = HERE.parent / "dist"
 DEB = DIST / "zapret-desktop.deb"
 NAME = "zapret-discord-youtube-2.0.0-linux"
-STEM = "linux-zapret-1.2.0-amd64"
+STEM = "linux-zapret-1.3.0-amd64"
 PREFIX = "./usr/lib/zapret-desktop/core/"
 
 

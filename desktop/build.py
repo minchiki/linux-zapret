@@ -1,7 +1,7 @@
 """Build the Ubuntu .deb using the Python standard library."""
 
 from pathlib import Path
-import argparse, hashlib, io, sys, tarfile, zipfile, time
+import argparse, hashlib, io, sys, tarfile, zipfile, gzip
 
 here = Path(__file__).resolve().parent
 out = here.parent / "dist"
@@ -29,7 +29,7 @@ def add(name, data, mode=0o644):
 
 
 def tree(folder, target):
-    for p in folder.rglob("*"):
+    for p in sorted(folder.rglob("*")):
         if not p.is_file() or any(
             x.startswith(".") or x == "__pycache__" for x in p.relative_to(folder).parts
         ):
@@ -79,13 +79,14 @@ StartupWMClass=zapret-desktop
 """,
 )
 control = f"""Package: zapret-desktop
-Version: 1.2.0
+Version: 1.3.0
 Architecture: {arch}
 Maintainer: Zapret Desktop <local@localhost>
 Section: net
 Priority: optional
 Installed-Size: {sum(len(b) for b, m in files.values()) // 1024 + 160}
-Depends: python3 (>= 3.10), python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1, pkexec, systemd, nftables, kmod, curl, iputils-ping, ca-certificates
+Depends: python3 (>= 3.10), python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1, pkexec, systemd, nftables, kmod, curl, iputils-ping, ca-certificates, iproute2, procps
+Recommends: gir1.2-ayatanaappindicator3-0.1, libnotify-bin
 Description: Desktop manager for Zapret on {arch}
  Local graphical manager for Flowseal 2.0.0 profiles with nfqws2.
 """
@@ -93,7 +94,7 @@ Description: Desktop manager for Zapret on {arch}
 
 def tar(items):
     buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w:gz", format=tarfile.GNU_FORMAT) as t:
+    with tarfile.open(fileobj=buf, mode="w", format=tarfile.GNU_FORMAT) as t:
         directories = sorted(
             {
                 folder.as_posix()
@@ -114,7 +115,7 @@ def tar(items):
             f.mode = mode
             f.uname = f.gname = "root"
             t.addfile(f, io.BytesIO(data))
-    return buf.getvalue()
+    return gzip.compress(buf.getvalue(), mtime=0)
 
 
 with (out / "zapret-desktop.deb").open("wb") as f:
@@ -124,15 +125,12 @@ with (out / "zapret-desktop.deb").open("wb") as f:
         ("control.tar.gz", tar({"control": (control.encode(), 0o644)})),
         ("data.tar.gz", tar(files)),
     ]:
-        f.write(
-            f"{n:<16}{int(time.time()):<12}{0:<6}{0:<6}100644  {len(b):<10}\x60\n".encode()
-            + b
-        )
+        f.write(f"{n:<16}{0:<12}{0:<6}{0:<6}100644  {len(b):<10}\x60\n".encode() + b)
         if len(b) % 2:
             f.write(b"\n")
 with zipfile.ZipFile(out / "zapret-desktop-source.zip", "w", zipfile.ZIP_DEFLATED) as z:
     for folder in [here, here.parent / "zapret-linux"]:
-        for p in folder.rglob("*"):
+        for p in sorted(folder.rglob("*")):
             if p.is_file() and not any(
                 x.startswith(".") or x == "__pycache__"
                 for x in p.relative_to(folder).parts

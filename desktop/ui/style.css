@@ -79,11 +79,11 @@ svg {
 }
 aside {
   width: 216px;
-  background: #151619;
+  background: var(--tone-151619, #151619);
   display: flex;
   flex-shrink: 0;
   flex-direction: column;
-  border-right: 1px solid #25262a;
+  border-right: 1px solid var(--tone-25262a, #25262a);
   padding: 0 15px 20px;
   overflow: auto;
 }
@@ -103,17 +103,17 @@ footer button {
   justify-content: flex-start;
   gap: 13px;
   font-size: 14px;
-  color: #b8bbc2;
+  color: var(--tone-b8bbc2, #b8bbc2);
   margin-bottom: 4px;
 }
 nav .current,
 footer .current {
   color: var(--lime);
-  background: #262e21;
+  background: var(--tone-262e21, #262e21);
 }
 nav small {
   display: block;
-  color: #898e97;
+  color: var(--tone-898e97, #898e97);
   font-size: 12px;
   margin: 26px 13px 10px;
   font-weight: 520;
@@ -125,7 +125,7 @@ footer {
 footer p {
   margin: 12px 12px 0;
   font-size: 12px;
-  color: #93969d;
+  color: var(--tone-93969d, #93969d);
 }
 main {
   flex: 1;
@@ -197,7 +197,7 @@ small {
 .bar button:hover,
 .link:hover {
   background: transparent;
-  color: #dcffae;
+  color: var(--tone-dcffae, #dcffae);
 }
 .bar svg {
   width: 16px;
@@ -205,12 +205,12 @@ small {
 }
 .icon {
   padding: 8px;
-  color: #babec6;
+  color: var(--tone-babec6, #babec6);
 }
 .soft,
 .primary,
 .danger {
-  background: #303237;
+  background: var(--tone-303237, #303237);
   padding: 11px 17px;
   font-weight: 580;
 }
@@ -223,21 +223,21 @@ small {
   background: #d2ff90;
 }
 .danger {
-  color: #ffada5;
-  background: #452823;
+  color: var(--tone-ffada5, #ffada5);
+  background: var(--tone-452823, #452823);
 }
 .hero {
   position: relative;
   overflow: hidden;
   padding: 29px 32px;
   border-radius: 20px;
-  background: #1a211b;
-  border: 1px solid #334030;
+  background: var(--tone-1a211b, #1a211b);
+  border: 1px solid var(--tone-334030, #334030);
   isolation: isolate;
 }
 .hero.off {
-  background: #1b1e21;
-  border-color: #32363a;
+  background: var(--tone-1b1e21, #1b1e21);
+  border-color: var(--tone-32363a, #32363a);
 }
 .hero canvas {
   position: absolute;
@@ -262,13 +262,13 @@ small {
   margin: 0 4px;
 }
 .off .dot {
-  background: #959ba8;
+  background: var(--tone-959ba8, #959ba8);
   box-shadow: 0 0 0 5px #ffffff0a;
 }
 .hero p {
   margin-top: 8px;
   font-size: 14px;
-  color: #b9c3b9;
+  color: var(--tone-b9c3b9, #b9c3b9);
   font-variant-numeric: tabular-nums;
 }
 .actions {
@@ -299,11 +299,11 @@ small {
   border-top: 1px solid var(--line);
 }
 .row > svg {
-  color: #afb4bd;
+  color: var(--tone-afb4bd, #afb4bd);
 }
 .row > svg:last-child {
   width: 16px;
-  color: #90959f;
+  color: var(--tone-90959f, #90959f);
 }
 .grow {
   flex: 1;
@@ -315,14 +315,14 @@ small {
 }
 .value {
   font-size: 14px;
-  color: #c1c5cb;
+  color: var(--tone-c1c5cb, #c1c5cb);
 }
 .toggle {
   width: 41px;
   height: 24px;
   border-radius: 14px;
   padding: 3px;
-  background: #4b5057;
+  background: var(--tone-4b5057, #4b5057);
 }
 .toggle:before {
   content: "";
@@ -341,9 +341,9 @@ small {
 }
 .chip {
   padding: 9px 13px;
-  border: 1px solid #393c41;
+  border: 1px solid var(--tone-393c41, #393c41);
   border-radius: 9px;
-  background: #26282d;
+  background: var(--tone-26282d, #26282d);
   display: flex;
   align-items: center;
   gap: 20px;
@@ -356,7 +356,7 @@ small {
 }
 .hint.error,
 .error {
-  color: #ffada5;
+  color: var(--tone-ffada5, #ffada5);
 }
 .spaced {
   margin-top: 18px;
@@ -374,8 +374,8 @@ input:not([type="checkbox"]),
 select,
 textarea,
 pre {
-  background: #121416;
-  border: 1px solid #373a40;
+  background: var(--tone-121416, #121416);
+  border: 1px solid var(--tone-373a40, #373a40);
   padding: 11px 13px;
   border-radius: 10px;
   min-width: 0;
@@ -421,8 +421,8 @@ section {
   width: min(510px, 90%);
   max-height: 90vh;
   overflow: auto;
-  background: #202226;
-  border: 1px solid #383b41;
+  background: var(--tone-202226, #202226);
+  border: 1px solid var(--tone-383b41, #383b41);
   border-radius: 19px;
   padding: 24px;
   box-shadow: 0 25px 85px #0007;
@@ -453,8 +453,8 @@ section p {
   bottom: 22px;
   left: 50%;
   transform: translateX(-50%);
-  background: #36393e;
-  border: 1px solid #505359;
+  background: var(--tone-36393e, #36393e);
+  border: 1px solid var(--tone-505359, #505359);
   box-shadow: 0 8px 26px #0006;
   padding: 13px 21px;
   border-radius: 12px;
@@ -491,21 +491,21 @@ section p {
   margin-top: 20px;
 }
 button.row.selected {
-  background: #232b20;
+  background: var(--tone-232b20, #232b20);
 }
 button.row.selected h3 {
   color: var(--lime);
 }
 .file {
   font: 12px monospace;
-  color: #acb0b8;
+  color: var(--tone-acb0b8, #acb0b8);
 }
 .mini {
   font-size: 13px;
   padding: 8px 11px;
 }
 .tab {
-  background: #222429;
+  background: var(--tone-222429, #222429);
   padding: 5px;
   border-radius: 12px;
   display: inline-flex;
@@ -514,10 +514,10 @@ button.row.selected h3 {
 .tab button {
   font-size: 13px;
   padding: 8px 12px;
-  color: #b6b9c2;
+  color: var(--tone-b6b9c2, #b6b9c2);
 }
 .tab .picked {
-  background: #393b41;
+  background: var(--tone-393b41, #393b41);
   color: white;
 }
 @media (max-height: 710px) {
@@ -762,7 +762,7 @@ section .bar .icon {
   font-size: 13px;
   width: 100%;
   padding: 11px 10px;
-  color: #cccfd4;
+  color: var(--tone-cccfd4, #cccfd4);
 }
 .filetree button[aria-pressed="true"] {
   background: #bef56714;
@@ -811,7 +811,7 @@ section .bar .icon {
   border-radius: 14px;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: #151619;
+  background: var(--tone-151619, #151619);
 }
 .findline,
 .liststatus {
@@ -877,4 +877,71 @@ section .bar .icon {
   .editbox {
     height: max(210px, calc(100vh - 408px));
   }
+}
+
+:root.light {
+  color-scheme: light;
+  --bg: #f4f6f8;
+  --panel: #fff;
+  --line: #dce1e6;
+  --sub: #56616d;
+  --lime: #396c11;
+  --fg: #151b20;
+  --tone-151619: #fff;
+  --tone-25262a: #edf0f3;
+  --tone-b8bbc2: #4b535d;
+  --tone-262e21: #e0f3cd;
+  --tone-898e97: #4b535d;
+  --tone-93969d: #4b535d;
+  --tone-dcffae: #315c09;
+  --tone-babec6: #4b535d;
+  --tone-303237: #d3d9df;
+  --tone-ffada5: #92261d;
+  --tone-452823: #ffe1dc;
+  --tone-1a211b: #f0f8e9;
+  --tone-334030: #d3d9df;
+  --tone-1b1e21: #f6f7f9;
+  --tone-32363a: #d3d9df;
+  --tone-959ba8: #4b535d;
+  --tone-b9c3b9: #4b535d;
+  --tone-afb4bd: #4b535d;
+  --tone-90959f: #4b535d;
+  --tone-c1c5cb: #4b535d;
+  --tone-4b5057: #828892;
+  --tone-393c41: #d3d9df;
+  --tone-26282d: #edf0f3;
+  --tone-121416: #f9fafb;
+  --tone-373a40: #d3d9df;
+  --tone-202226: #edf0f3;
+  --tone-383b41: #d3d9df;
+  --tone-36393e: #d3d9df;
+  --tone-505359: #d3d9df;
+  --tone-232b20: #edf8e4;
+  --tone-acb0b8: #4b535d;
+  --tone-222429: #edf0f3;
+  --tone-b6b9c2: #4b535d;
+  --tone-393b41: #d3d9df;
+  --tone-cccfd4: #4b535d;
+}
+
+.light .primary,
+.light .toggle.on {
+  background: #b3ed57;
+}
+.light button:hover {
+  color: #15290d;
+  background: #e0efcf;
+}
+.light .danger:hover {
+  color: #912923;
+  background: #ffd8d4;
+}
+.light .filetree button[aria-pressed="true"] {
+  background: #e2f1d0;
+}
+
+.light .hero .icon,
+.light .tab .picked {
+  color: var(--fg);
+  border-color: #b9cea9;
 }

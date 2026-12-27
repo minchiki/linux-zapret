@@ -40,7 +40,7 @@ for dir in bin lua lists profiles engines; do
     install -d -m 755 "$stage/$dir"
     install -m 644 "$dir"/* "$stage/$dir/"
 done
-install -m 644 probes.py targets.txt README.md "$stage/"
+install -m 644 VERSION probes.py targets.txt README.md "$stage/"
 install -m 755 zapret.py "$stage/"
 chmod 755 "$stage"/engines/linux-*
 "$stage/zapret.py" check

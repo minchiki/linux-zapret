@@ -117,3 +117,62 @@ def test_bad_entry(installed, i, text):
     with pytest.raises(ValueError):
         app.admin("save", dict(index=i, text=text, revision=doc["revision"]))
     assert app.public("document", dict(index=i)) == doc
+
+
+def test_versions_rotate(installed):
+    original = app.public("document", {"index": 0})
+    for i in range(7):
+        doc = app.public("document", {"index": 0})
+        app.admin("save", dict(index=0, text=f"{i}.example", revision=doc["revision"]))
+    doc = app.public("document", {"index": 0})
+    assert doc["revision"] != original["revision"]
+    assert len(doc["versions"]) == 5
+    for i in range(5):
+        old = app.public("document", dict(index=0, previous=True, number=i))
+        assert old["text"] == f"{5 - i}.example\n"
+    with pytest.raises(ValueError):
+        app.public("document", dict(index=0, previous=True, number=5))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"updates": "yes"}, {"tcp": "0"}, {"profile": "../../tmp"}, {"extra": "foo"}],
+)
+def test_untrusted_settings(installed, bad):
+    with pytest.raises(ValueError):
+        app.admin("import", dict(settings={**app.z.DEFAULT, **bad}))
+    assert not app.z.CONFIG.exists()
+
+
+def test_import_and_reset(installed):
+    app.admin("import", dict(settings={**app.z.DEFAULT, "game": "tcp"}))
+    assert app.z.config()["game"] == "tcp"
+    app.admin("reset", {})
+    assert app.z.config() == app.z.DEFAULT
+    assert '"tcp"' in (installed / "settings.previous.json").read_text()
+
+
+def test_release_digest(monkeypatch):
+    import json
+
+    asset = dict(name="zapret-desktop.deb", digest="sha256:" + "a" * 64)
+    release = dict(tag_name="v1.4.0", assets=[asset])
+    monkeypatch.setattr(app.z, "download", lambda _: json.dumps(release))
+    assert app.latest()["tag"] == "v1.4.0"
+    asset["digest"] = None
+    with pytest.raises(ValueError):
+        app.latest()
+    release["tag_name"] = "v1.2.0"
+    assert app.latest() is None
+
+
+def test_update_rejects_bad_download(monkeypatch):
+    import urllib.request
+    import io
+
+    monkeypatch.setattr(app, "latest", lambda: dict(tag="v1.4.0", digest="a" * 64))
+    monkeypatch.setattr(
+        urllib.request, "urlopen", lambda *a, **k: io.BytesIO(b"corrupt")
+    )
+    with pytest.raises(ValueError, match="SHA-256"):
+        app.fetch_deb("v1.4.0")
