@@ -62,7 +62,6 @@ const games = {
     "ws-disorder2": "WS Disorder 2",
     "ws-fake": "WS Fake",
   };
-const names = ["Домены для обработки", "Исключения доменов", "Исключения IP"];
 const label = (n) => "General" + n.slice(7).replaceAll("-", " ").toUpperCase();
 const drafts = new Map();
 let page = "home",
@@ -479,22 +478,8 @@ async function render() {
         '<p class="hint">Изменения применяются с перезапуском активной службы.</p>';
       break;
     case "list":
-      art.innerHTML =
-        '<div class="tab">' +
-        ["Домены", "Исключения", "IP-адреса"]
-          .map((n, i) => btn("file:" + i, n, i === file ? "picked" : ""))
-          .join("") +
-        "</div>" +
-        bar(names[file]) +
-        '<p>Одна запись на строку. Для комментария используйте #.</p><textarea id="editor" class="spaced" spellcheck="false" aria-label="Список" disabled></textarea><div class="bar"><small id="count"></small>' +
-        btn("save", "Сохранить", "primary") +
-        "</div>";
-      {
-        const field = $("#editor");
-        field.value = drafts.get(file) ?? (await api("read", { index: file }));
-        field.disabled = false;
-        count();
-      }
+      art.innerHTML = filesView();
+      await loadList();
       break;
     case "pulse":
       art.innerHTML =
@@ -603,7 +588,7 @@ async function render() {
             : [row("download", "Установить службу", "", "install")]),
         ) +
         bar("О приложении") +
-        "<p>Zapret Desktop 1.1 · " +
+        "<p>Zapret Desktop 1.2 · " +
         esc(s.system) +
         " / " +
         esc(s.arch) +
@@ -621,13 +606,253 @@ async function render() {
     }
   }
 }
+const listFiles = [
+  [
+    "list-general-user.txt",
+    "Мои домены",
+    "Добавьте свои домены для обработки.",
+  ],
+  [
+    "list-exclude-user.txt",
+    "Мои исключения",
+    "Эти домены будут исключены из обработки.",
+  ],
+  [
+    "ipset-exclude-user.txt",
+    "Мои исключения IP",
+    "Исключите отдельные адреса или целые подсети.",
+  ],
+  [
+    "list-general.txt",
+    "Основные домены",
+    "Общий список доменов для стратегий Zapret.",
+  ],
+  [
+    "list-google.txt",
+    "Google и YouTube",
+    "Домены сервисов Google и видеопотоков YouTube.",
+  ],
+  [
+    "list-exclude.txt",
+    "Исключения",
+    "Общие исключения для доменных стратегий.",
+  ],
+  [
+    "ipset-all.txt",
+    "Активный IPSet",
+    "Сохранение меняет режим фильтра. Обновление IPSet заменит этот файл.",
+  ],
+  [
+    "ipset-exclude.txt",
+    "Исключения IP",
+    "Локальные и служебные сети, исключённые из обработки.",
+  ],
+  [
+    "ipset-all.txt.backup",
+    "Резервный IPSet",
+    "Применяется в режиме «По списку». При выходе из него копия заменяется активным списком.",
+  ],
+];
+const groups = [
+  ["Личные", [0, 1, 2]],
+  ["Домены", [3, 4, 5]],
+  ["IP-адреса", [6, 7, 8]],
+];
+let opened = null;
+function dirtyState() {
+  window.webkit.messageHandlers.native.postMessage(
+    JSON.stringify({ action: "dirty", data: drafts.size > 0 }),
+  );
+  all("[data-file]").forEach((el) => {
+    const i = Number(el.dataset.file);
+    el.classList.toggle("edited", drafts.has(i));
+    if (el.tagName === "OPTION")
+      el.textContent = (drafts.has(i) ? "• " : "") + listFiles[i][0];
+  });
+}
+function filesView() {
+  const [name, title, help] = listFiles[file];
+  const picker = groups
+    .map(
+      ([group, ids]) =>
+        '<optgroup label="' +
+        group +
+        '">' +
+        ids
+          .map(
+            (i) =>
+              '<option data-file="' +
+              i +
+              '" value="' +
+              i +
+              '" ' +
+              (i === file ? "selected" : "") +
+              ">" +
+              listFiles[i][0] +
+              "</option>",
+          )
+          .join("") +
+        "</optgroup>",
+    )
+    .join("");
+  const tree = groups
+    .map(
+      ([group, ids]) =>
+        '<div class="filegroup"><small>' +
+        group +
+        "</small>" +
+        ids
+          .map(
+            (i) =>
+              '<button data-file="' +
+              i +
+              '" data-act="file:' +
+              i +
+              '" aria-pressed="' +
+              (i === file) +
+              '">' +
+              listFiles[i][0] +
+              "</button>",
+          )
+          .join("") +
+        "</div>",
+    )
+    .join("");
+  return (
+    '<div class="listlayout"><div class="filetree">' +
+    tree +
+    '</div><div class="listbody">' +
+    '<select id="filepick" aria-label="Файл из lists">' +
+    picker +
+    "</select>" +
+    '<div class="listtitle"><h2>' +
+    title +
+    "</h2>" +
+    ib("previous", "clock", "Открыть предыдущую версию") +
+    "</div>" +
+    '<p class="listpath">' +
+    (s.installed ? "/opt/zapret-dy/lists/" : "lists/") +
+    name +
+    "</p>" +
+    '<p class="listhelp">' +
+    help +
+    " " +
+    (name.startsWith("ipset-") ? "Один IP или CIDR" : "Один домен") +
+    " на строку. <code>#</code> — комментарий.</p>" +
+    '<div class="editbox"><div class="findline"><input id="find" type="search" placeholder="Поиск в файле" aria-label="Поиск в файле" disabled><small id="matches"></small>' +
+    ib("findprev", "right", "Предыдущее совпадение") +
+    ib("findnext", "right", "Следующее совпадение") +
+    "</div>" +
+    '<textarea id="editor" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off" aria-label="' +
+    name +
+    '" disabled></textarea>' +
+    '<div class="liststatus"><small id="count">Загрузка…</small><small id="dirty"></small></div></div>' +
+    '<div class="listbuttons">' +
+    btn("discard", "Сбросить", "soft") +
+    btn("save", "Сохранить", "primary", "check") +
+    "</div></div></div>"
+  );
+}
+async function loadList() {
+  const i = file,
+    field = $("#editor");
+  opened = null;
+  for (const k of ["save", "discard", "previous"])
+    $('[data-act="' + k + '"]').disabled = true;
+  dirtyState();
+  const draft = drafts.get(i);
+  const doc = draft?.base ?? (await api("document", { index: i }));
+  if (!field.isConnected || file !== i) return;
+  opened = doc;
+  field.value = draft?.text ?? doc.text;
+  field.disabled = !s.installed;
+  $("#find").disabled = false;
+  $('[data-act="previous"]').disabled = !doc.history;
+  if (!s.installed) {
+    $(".listbuttons").innerHTML = btn(
+      "install",
+      "Установить службу для правки",
+      "primary",
+    );
+  }
+  count();
+}
 function count() {
-  if ($("#editor"))
-    $("#count").textContent =
-      "Записей — " +
-      $("#editor")
-        .value.split("\n")
-        .filter((l) => l.trim() && !l.trim().startsWith("#")).length;
+  const field = $("#editor");
+  if (!field || !opened) return;
+  const text = field.value,
+    dirty = text !== opened.text;
+  if (dirty) drafts.set(file, { base: opened, text });
+  else drafts.delete(file);
+  dirtyState();
+  const n = text.match(/^[^\S\r\n]*[^#\s]/gm)?.length || 0;
+  $("#count").textContent = "Записей — " + n.toLocaleString("ru-RU");
+  $("#dirty").textContent = dirty
+    ? "Не сохранено"
+    : !s.installed
+      ? "Только чтение"
+      : "";
+  for (const k of ["save", "discard"]) {
+    const button = $('[data-act="' + k + '"]');
+    if (button) button.disabled = !dirty;
+  }
+  if ($("#find").value) findInList(0);
+}
+function findInList(direction) {
+  const field = $("#editor"),
+    q = $("#find").value.toLowerCase(),
+    text = field.value.toLowerCase();
+  const display = $("#matches");
+  if (!q) {
+    display.textContent = "";
+    return;
+  }
+  const positions = [];
+  for (let at = text.indexOf(q); at >= 0; at = text.indexOf(q, at + q.length))
+    positions.push(at);
+  const total = positions.length;
+  if (!total) {
+    display.textContent = "Нет совпадений";
+    return;
+  }
+  if (!direction) {
+    display.textContent = "Найдено " + total;
+    return;
+  }
+  let i = positions.findIndex(
+    (p) => p >= (direction > 0 ? field.selectionEnd : field.selectionStart),
+  );
+  if (i < 0) i = total;
+  i = (i + (direction < 0 ? -1 : 0) + total) % total;
+  const pos = positions[i];
+  field.focus();
+  field.setSelectionRange(pos, pos + q.length);
+  const line = text.slice(0, pos).split("\n").length - 1;
+  field.scrollTop = Math.max(
+    0,
+    line * parseFloat(getComputedStyle(field).lineHeight) -
+      field.clientHeight / 2,
+  );
+  display.textContent = i + 1 + " / " + total;
+}
+async function previousList() {
+  const i = file,
+    field = $("#editor");
+  const prior = await api("document", { index: i, previous: true });
+  if (!field.isConnected || i !== file) return;
+  if (prior.revision !== opened.revision)
+    throw Error("Файл изменился. Обновите список перед восстановлением.");
+  confirmAction(
+    "Открыть предыдущую версию?",
+    "Она заменит текст в редакторе. Изменения попадут на диск только после сохранения.",
+    "Открыть",
+    () => {
+      close();
+      field.value = prior.text;
+      count();
+      field.focus();
+    },
+  );
 }
 async function refresh(force = false) {
   const next = await api("state"),
@@ -775,6 +1000,23 @@ async function action(key) {
     case "install":
       guard();
       return;
+    case "findprev":
+      return findInList(-1);
+    case "findnext":
+      return findInList(1);
+    case "previous":
+      return previousList();
+    case "discard":
+      return confirmAction(
+        "Сбросить правки?",
+        "Заново откроется файл с диска. Черновики других файлов сохранятся.",
+        "Сбросить",
+        () => {
+          drafts.delete(file);
+          close();
+          return render();
+        },
+      );
     case "file":
       file = Number(v);
       return render();
@@ -931,13 +1173,22 @@ async function action(key) {
       );
     }
     case "save":
-      if ($("#editor").disabled) return;
-      return change("save", { index: file, text: $("#editor").value });
+      if (!opened || !drafts.has(file) || $("#editor").disabled) return;
+      return change("save", {
+        index: file,
+        text: $("#editor").value,
+        revision: opened.revision,
+      });
     case "auto":
       return change(s.auto ? "disable" : "enable");
     case "updates":
       return setting({ updates: !c.updates });
     case "remove":
+      if (drafts.size) {
+        throw Error(
+          "Сохраните или сбросьте черновики в разделе «Списки» перед удалением службы.",
+        );
+      }
       return confirmAction(
         "Удалить службу?",
         "Служба остановится. Записи Zapret будут удалены из hosts, настройки останутся в резервной копии. Окно приложения сохранится.",
@@ -1008,16 +1259,35 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") close();
+  if (page !== "list" || busy || !$("#shade").hidden || !opened) return;
+  if (e.ctrlKey && e.code === "KeyS") {
+    e.preventDefault();
+    action("save").catch(fail);
+  }
+  if (e.ctrlKey && e.code === "KeyF") {
+    e.preventDefault();
+    $("#find").focus();
+    $("#find").select();
+  }
+  if (e.target.id === "find" && e.key === "Enter") {
+    e.preventDefault();
+    findInList(e.shiftKey ? -1 : 1);
+  }
+  if (e.key === "F3") {
+    e.preventDefault();
+    findInList(e.shiftKey ? -1 : 1);
+  }
 });
 document.addEventListener("input", (e) => {
   if (e.target.id === "editor") {
-    drafts.set(file, e.target.value);
     count();
   }
+  if (e.target.id === "find") findInList(0);
   if (e.target.id === "search")
     $("#results").innerHTML = profiles(e.target.value);
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "filepick") action("file:" + e.target.value).catch(fail);
   if (e.target.id === "mode") fields();
   if (e.target.closest(".choices")) {
     selection[e.target.checked ? "add" : "delete"](e.target.value);

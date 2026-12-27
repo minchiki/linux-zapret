@@ -50,6 +50,7 @@ public = {
     "state",
     "samples",
     "read",
+    "document",
     "preview",
     "versions",
     "reports",
@@ -58,6 +59,7 @@ public = {
     "clear",
 }
 busy = threading.Lock()
+dirty = False
 
 
 def reply(i, data, error):
@@ -101,6 +103,10 @@ def message(_, result):
     if web.get_uri() != uri:
         return
     req = json.loads(result.get_js_value().to_string())
+    if req["action"] == "dirty":
+        global dirty
+        dirty = bool(req["data"])
+        return
     threading.Thread(target=worker, args=(req,), daemon=True).start()
 
 
@@ -119,6 +125,20 @@ def closing(*_):
         dlg.run()
         dlg.destroy()
         return True
+    if dirty:
+        dlg = Gtk.MessageDialog(
+            transient_for=window,
+            modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            buttons=Gtk.ButtonsType.NONE,
+            text="Закрыть без сохранения изменений в списках?",
+        )
+        dlg.add_button("Вернуться", Gtk.ResponseType.CANCEL)
+        dlg.add_button("Закрыть без сохранения", Gtk.ResponseType.ACCEPT)
+        dlg.set_default_response(Gtk.ResponseType.CANCEL)
+        result = dlg.run()
+        dlg.destroy()
+        return result != Gtk.ResponseType.ACCEPT
     return False
 
 

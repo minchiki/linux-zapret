@@ -79,7 +79,7 @@ StartupWMClass=zapret-desktop
 """,
 )
 control = f"""Package: zapret-desktop
-Version: 1.1.0
+Version: 1.2.0
 Architecture: {arch}
 Maintainer: Zapret Desktop <local@localhost>
 Section: net

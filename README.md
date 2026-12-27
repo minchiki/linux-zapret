@@ -1,14 +1,14 @@
-<img src="docs/header.png" alt="Zapret Desktop 1.1.0 для Ubuntu и Debian" width="100%">
+<img src="docs/header.png" alt="Zapret Desktop 1.2.0 для Ubuntu и Debian" width="100%">
 
 <p align="center">
-  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/zapret-desktop.deb"><img src="docs/deb.png" alt="Скачать программу DEB для x86-64" width="32%"></a>
-  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/linux-zapret-1.1.0-amd64.zip"><img src="docs/zip.png" alt="Скачать ZIP со скриптами" width="32%"></a>
-  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/linux-zapret-1.1.0-amd64.rar"><img src="docs/rar.png" alt="Скачать RAR со скриптами" width="32%"></a>
+  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/zapret-desktop.deb"><img src="docs/deb.png" alt="Скачать программу DEB для x86-64" width="32%"></a>
+  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/linux-zapret-1.2.0-amd64.zip"><img src="docs/zip.png" alt="Скачать ZIP со скриптами" width="32%"></a>
+  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/linux-zapret-1.2.0-amd64.rar"><img src="docs/rar.png" alt="Скачать RAR со скриптами" width="32%"></a>
 </p>
 
-**Для обычной установки выберите [DEB](https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/zapret-desktop.deb).** Если удобнее запускать отдельные стратегии, скачайте [ZIP](https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/linux-zapret-1.1.0-amd64.zip) или [RAR](https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/linux-zapret-1.1.0-amd64.rar). Оба архива содержат тот же установщик, 24 стратегии и папки из исходной сборки.
+**Для обычной установки выберите [DEB](https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/zapret-desktop.deb).** Если удобнее запускать отдельные стратегии, скачайте [ZIP](https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/linux-zapret-1.2.0-amd64.zip) или [RAR](https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/linux-zapret-1.2.0-amd64.rar). Оба архива содержат тот же установщик, 24 стратегии и папки из исходной сборки.
 
-[Все выпуски](https://github.com/minchiki/linux-zapret/releases) · [SHA-256](https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/SHA256SUMS.txt) · [Видео интерфейса](dist/preview.mp4) · [Руководство](desktop/README.md)
+[Все выпуски](https://github.com/minchiki/linux-zapret/releases) · [SHA-256](https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/SHA256SUMS.txt) · [Видео интерфейса](dist/preview.mp4) · [Руководство](desktop/README.md)
 
 ## Установка приложения
 
@@ -66,6 +66,16 @@ zapret-discord-youtube-2.0.0-linux/
 - Редактирование списков, проверка обновлений и предпросмотр изменений hosts.
 
 Волна на главном экране показывает состояние службы. Отключить движение можно в **Настройки → Интерфейс → Анимации**.
+
+## Редактор списков
+
+Откройте **Списки**, выберите один из девяти файлов и внесите изменения. В узком окне файлы выбираются в меню над редактором. После установки службы редактор работает с `/opt/zapret-dy/lists`. Списки в распакованном архиве остаются отдельными.
+
+![Редактор списков Zapret Desktop](docs/lists.png)
+
+**Ctrl+F** открывает поиск, **Enter** выбирает совпадение, **F3** и **Shift+F3** переходят между результатами. **Ctrl+S** сохраняет только открытый файл. Черновики других файлов остаются в памяти до закрытия окна.
+
+Кнопка с часами открывает предыдущую сохранённую версию как черновик. Проверьте текст и нажмите **Сохранить**, чтобы восстановить его. Если файл изменился на диске, скопируйте свои правки и нажмите **Сбросить** для повторной загрузки.
 
 ## Сборка
 

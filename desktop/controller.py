@@ -21,7 +21,45 @@ sys.path.insert(0, str(BUNDLE))
 import zapret as z
 import probes
 
-FILES = ["list-general-user.txt", "list-exclude-user.txt", "ipset-exclude-user.txt"]
+FILES = [
+    "list-general-user.txt",
+    "list-exclude-user.txt",
+    "ipset-exclude-user.txt",
+    "list-general.txt",
+    "list-google.txt",
+    "list-exclude.txt",
+    "ipset-all.txt",
+    "ipset-exclude.txt",
+    "ipset-all.txt.backup",
+]
+MAX_LIST = 8_000_000
+# An escaped JSON request can be several times larger than its UTF-8 payload.
+MAX_REQUEST = 6 * MAX_LIST + 4096
+
+
+def list_path(d):
+    directory = z.ROOT / "lists"
+    path = directory / FILES[index(d)]
+    if directory.is_symlink() or path.is_symlink():
+        raise ValueError("Редактирование символических ссылок отключено")
+    return path
+
+
+def previous_path(path):
+    directory = z.ROOT / "list-history"
+    if directory.is_symlink():
+        raise ValueError("Недопустимый каталог резервных копий")
+    return directory / path.name
+
+
+def file_data(path):
+    raw = path.read_bytes()
+    if len(raw) > MAX_LIST:
+        raise ValueError("Файл больше 8 МБ")
+    return {
+        "text": raw.decode("utf-8-sig").replace("\r\n", "\n"),
+        "revision": hashlib.sha256(raw).hexdigest(),
+    }
 
 
 def sync():
@@ -106,7 +144,17 @@ def public(action, d):
             )
         return result
     if action == "read":
-        return (z.ROOT / "lists" / FILES[index(d)]).read_text()
+        return file_data(list_path(d))["text"]
+    if action == "document":
+        path = list_path(d)
+        previous = previous_path(path)
+        doc = file_data(path)
+        doc["history"] = previous.is_file() and not previous.is_symlink()
+        if d.get("previous"):
+            if not doc["history"]:
+                raise ValueError("Нет сохранённой копии")
+            doc["text"] = file_data(previous)["text"]
+        return doc
     if action == "cache":
         return [str(p) for p in cache_paths()]
     if action == "clear":
@@ -139,24 +187,69 @@ def index(d):
 
 
 def userlist(d):
-    i = index(d)
-    lines = d["text"].splitlines()
+    name = FILES[index(d)]
+    text = d["text"]
+    if not isinstance(text, str) or len(text.encode()) > MAX_LIST or "\x00" in text:
+        raise ValueError("Требуется текстовый файл до 8 МБ")
+    is_ip = name.startswith("ipset-")
+    lines = text.splitlines()
     actual = False
     for n, line in enumerate(lines, 1):
-        s = line.strip()
-        if not s or s.startswith("#"):
+        value = line.strip()
+        if not value or value.startswith("#"):
             continue
         actual = True
         try:
-            if i == 2:
-                ipaddress.ip_network(s, strict=False)
-            elif not re.fullmatch(r"\^?[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*", s):
+            if is_ip:
+                if "%" in value:
+                    raise ValueError()
+                ipaddress.ip_network(value, strict=False)
+            elif not re.fullmatch(r"\^?[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*", value):
                 raise ValueError()
         except ValueError:
-            raise ValueError(f"Некорректная запись в строке {n}")
+            raise ValueError(f"{name} · некорректная запись в строке {n}")
+        lines[n - 1] = value
     if not actual:
-        lines.append("203.0.113.113/32" if i == 2 else "domain.example.abc")
-    return ("\n".join(lines) + "\n").encode()
+        if name.endswith("-user.txt"):
+            lines.append("203.0.113.113/32" if is_ip else "domain.example.abc")
+        else:
+            raise ValueError(
+                "Оставьте хотя бы одну запись. Для отключения IPSet используйте раздел «Фильтры»."
+            )
+    result = ("\n".join(lines) + "\n").encode()
+    if len(result) > MAX_LIST:
+        raise ValueError("Файл больше 8 МБ")
+    return result
+
+
+def save_list(d, c):
+    path = list_path(d)
+    data = userlist(d)
+    old = path.read_bytes()
+    if hashlib.sha256(old).hexdigest() != d.get("revision"):
+        raise ValueError(
+            "Файл изменился на диске. Скопируйте нужные правки и нажмите «Сбросить», чтобы загрузить актуальную версию."
+        )
+    if data == old:
+        return "Изменений нет"
+    previous = previous_path(path)
+    previous.parent.mkdir(exist_ok=True)
+    if path == z.BACKUP:
+        z.atomic(path, data)
+    else:
+        z.change(path, data, c)
+    try:
+        z.atomic(previous, old)
+    except OSError:
+        return "Файл сохранён, но создать резервную копию не удалось"
+    return "Сохранено — " + path.name
+
+
+def read_request(stream):
+    line = stream.readline(MAX_REQUEST + 1)
+    if len(line) > MAX_REQUEST:
+        raise ValueError("Слишком большой запрос")
+    return json.loads(line)
 
 
 def admin(action, d):
@@ -196,7 +289,7 @@ def admin(action, d):
         )
         z.change(z.LIST, data, c)
     elif action == "save":
-        z.change(z.ROOT / "lists" / FILES[index(d)], userlist(d), c)
+        return save_list(d, c)
     elif action == "fake":
         if d["target"] not in ("DISCORD", "GAME") or d["name"] not in samples():
             raise ValueError("Неизвестный образец")
@@ -251,7 +344,7 @@ if __name__ == "__main__":
             raise ValueError("Нужны права администратора")
         with open("/run/zapret-desktop.lock", "a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            req = json.loads(sys.stdin.buffer.readline(256000))
+            req = read_request(sys.stdin.buffer)
             print(admin(req["action"], req["data"]))
     except Exception as e:
         sys.exit(str(e))

@@ -743,3 +743,138 @@ section .bar .icon {
   animation: none !important;
   transition: none !important;
 }
+
+.listlayout {
+  display: grid;
+  grid-template-columns: 207px minmax(0, 1fr);
+  gap: 22px;
+}
+.filegroup {
+  margin: 0 0 23px;
+}
+.filegroup small {
+  display: block;
+  margin: 6px 10px 8px;
+  font-weight: 600;
+}
+.filetree button {
+  justify-content: flex-start;
+  font-size: 13px;
+  width: 100%;
+  padding: 11px 10px;
+  color: #cccfd4;
+}
+.filetree button[aria-pressed="true"] {
+  background: #bef56714;
+  color: var(--lime);
+}
+.filetree button.edited:after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  margin-left: auto;
+}
+.listbody {
+  min-width: 0;
+}
+#filepick {
+  display: none;
+}
+.listtitle,
+.findline,
+.liststatus,
+.listbuttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.listtitle h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.listpath {
+  font: 12px monospace;
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+.listhelp {
+  font-size: 13px;
+  margin: 0 0 16px;
+  line-height: 1.55;
+}
+.editbox {
+  display: flex;
+  flex-direction: column;
+  height: max(230px, calc(100vh - 350px));
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #151619;
+}
+.findline,
+.liststatus {
+  padding: 5px 12px;
+  background: var(--panel);
+}
+.findline {
+  border-bottom: 1px solid var(--line);
+}
+.findline small {
+  margin-right: 8px;
+}
+.findline [data-act="findprev"] svg {
+  transform: rotate(180deg);
+}
+#find {
+  min-width: 50px;
+  width: auto;
+  flex: 1;
+  background: transparent;
+  padding: 6px 2px;
+  font-size: 13px;
+  border: 0;
+}
+#editor {
+  resize: none;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  font: 14px/22px monospace;
+  letter-spacing: 0;
+  padding: 14px;
+  white-space: pre;
+  background: transparent;
+  outline-offset: -2px;
+}
+.liststatus {
+  border-top: 1px solid var(--line);
+  padding: 9px 14px;
+}
+#dirty {
+  color: var(--lime);
+}
+.listbuttons {
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+@media (max-width: 965px) {
+  .listlayout {
+    display: block;
+  }
+  .filetree {
+    display: none;
+  }
+  #filepick {
+    display: block;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+  .editbox {
+    height: max(210px, calc(100vh - 408px));
+  }
+}

@@ -39,7 +39,14 @@ def test_assets(installed):
     assert app.public("samples", {})["GAME"] == "stun.bin"
     with pytest.raises(ValueError):
         app.admin("fake", dict(name="../zapret.py", target="GAME"))
-    app.admin("save", dict(index=1, text="example.com"))
+    app.admin(
+        "save",
+        dict(
+            index=1,
+            text="example.com",
+            revision=app.public("document", {"index": 1})["revision"],
+        ),
+    )
     assert app.public("read", dict(index=1)) == "example.com\n"
     with pytest.raises(ValueError):
         app.admin("save", dict(index=2, text="abc"))
@@ -56,3 +63,57 @@ def test_hosts_preview(installed, monkeypatch):
     assert data in testfile.read_text()
     app.z.hosts(True, path=testfile)
     assert testfile.read_text() == "127.0.0.1 localhost\n"
+
+
+@pytest.mark.parametrize("i,name", list(enumerate(app.FILES)))
+def test_list_editor(installed, i, name):
+    import io
+    import json
+
+    doc = app.public("document", dict(index=i))
+    assert not doc["history"]
+    record = "192.0.2.7" if name.startswith("ipset-") else "test.example"
+    text = doc["text"] + "\n# проверка\n" + record + "\n"
+    payload = json.dumps(dict(index=i, text=text, revision=doc["revision"])).encode()
+    app.admin("save", app.read_request(io.BytesIO(payload)))
+    current = app.public("document", dict(index=i))
+    assert current["history"] and current["text"].endswith(record + "\n")
+    previous = app.public("document", dict(index=i, previous=True))
+    assert previous["text"] == doc["text"]
+    assert previous["revision"] == current["revision"]
+    with pytest.raises(ValueError, match="изменился"):
+        app.admin("save", dict(index=i, text=record, revision=doc["revision"]))
+
+
+@pytest.mark.parametrize("i", [-1, 9, True, "../hosts"])
+def test_invalid_index(installed, i):
+    with pytest.raises(ValueError):
+        app.public("document", dict(index=i))
+
+
+def test_editor_rollback(installed, monkeypatch):
+    doc = app.public("document", dict(index=3))
+
+    def reject(c):
+        raise RuntimeError("fail")
+
+    monkeypatch.setattr(app.z, "check", reject)
+    with pytest.raises(RuntimeError):
+        app.admin("save", dict(index=3, text="test.example", revision=doc["revision"]))
+    assert app.public("document", dict(index=3)) == doc
+
+
+@pytest.mark.parametrize(
+    "i,text",
+    [
+        (3, "# empty"),
+        (4, "https://test.example"),
+        (7, "192.0.2.0/44"),
+        (8, "test.example"),
+    ],
+)
+def test_bad_entry(installed, i, text):
+    doc = app.public("document", dict(index=i))
+    with pytest.raises(ValueError):
+        app.admin("save", dict(index=i, text=text, revision=doc["revision"]))
+    assert app.public("document", dict(index=i)) == doc
