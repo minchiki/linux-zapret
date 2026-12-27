@@ -1,31 +1,80 @@
-# Zapret Desktop 1.1
+<img src="docs/header.png" alt="Zapret Desktop 1.1.0 для Ubuntu и Debian" width="100%">
 
-Русскоязычное приложение для управления Zapret в Ubuntu и Debian. Поддерживает 24 стратегии Flowseal 2.0.0, настройку фильтров, сравнение профилей и диагностику systemd.
+<p align="center">
+  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/zapret-desktop.deb"><img src="docs/deb.png" alt="Скачать программу DEB для x86-64" width="32%"></a>
+  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/linux-zapret-1.1.0-amd64.zip"><img src="docs/zip.png" alt="Скачать ZIP со скриптами" width="32%"></a>
+  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/linux-zapret-1.1.0-amd64.rar"><img src="docs/rar.png" alt="Скачать RAR со скриптами" width="32%"></a>
+</p>
 
-[Установщик для x86-64](dist/zapret-desktop.deb) · [Видео интерфейса](dist/preview.mp4) · [Подробная инструкция](desktop/README.md)
+**Для обычной установки выберите [DEB](https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/zapret-desktop.deb).** Если удобнее запускать отдельные стратегии, скачайте [ZIP](https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/linux-zapret-1.1.0-amd64.zip) или [RAR](https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/linux-zapret-1.1.0-amd64.rar). Оба архива содержат тот же установщик, 24 стратегии и папки из исходной сборки.
 
-![Обзор Zapret Desktop](dist/Zapret.png)
+[Все выпуски](https://github.com/minchiki/linux-zapret/releases) · [SHA-256](https://github.com/minchiki/linux-zapret/releases/download/v1.1.0/SHA256SUMS.txt) · [Видео интерфейса](dist/preview.mp4) · [Руководство](desktop/README.md)
 
-## Установка на Ubuntu
+## Установка приложения
 
-Скачайте файл `zapret-desktop.deb` и откройте терминал в каталоге загрузки.
+Откройте терминал в папке со скачанным файлом. Для установки зависимостей может понадобиться интернет.
 
 ```sh
 sudo apt install ./zapret-desktop.deb
 zapret-desktop
 ```
 
-При первом запуске нажмите **Установить службу**. Если служба уже установлена в /opt/zapret-dy, приложение прочитает сохранённые настройки. Закрытие окна оставляет службу в текущем состоянии.
+В окне Zapret нажмите **Установить службу**. Если служба уже установлена в `/opt/zapret-dy`, приложение подхватит её настройки. После закрытия окна служба продолжит работать.
 
-## Что изменилось в 1.1
+<img src="dist/Zapret.png" alt="Обзор с состоянием службы, выбранной стратегией и фильтрами" width="100%">
 
-Волна на главном экране движется при активной службе. Добавлены переходы между страницами, анимации диалогов, уведомлений и переключателей. Движение можно отключить в разделе **Настройки → Интерфейс**.
+## Запуск из ZIP или RAR
 
-## Разработка
+Распакуйте архив целиком. В папке `zapret-discord-youtube-2.0.0-linux` откройте терминал и выберите нужное действие.
 
-- [Графическое приложение](desktop/) использует Python, GTK 3 и WebKitGTK 4.1.
-- [Консольная часть](zapret-linux/) содержит профили и Linux-движок nfqws2 для x86-64.
-- Для сборки запустите `python3 desktop/build.py` из корня проекта.
-- Для тестов установите pytest и выполните `python3 -m pytest -q desktop zapret-linux`.
+| Задача | Команда |
+| --- | --- |
+| Установить графическое приложение | `sudo sh install.sh` |
+| Открыть меню управления службой | `sudo sh service.sh` |
+| Запустить General до нажатия Ctrl+C | `sudo sh general.sh` |
+| Запустить альтернативный профиль | `sudo sh "general (ALT).sh"` |
+| Проверить все 24 стратегии без запуска | `sudo sh utils/launch.sh check` |
 
-Пакет проверен в Debian 12 amd64. Превью записано в Chromium с демонстрационными данными. Доступность конкретных сервисов зависит от сети и выбранного профиля.
+Перед ручным запуском остановите активную службу. Скрипты `general*.sh` читают файлы из распакованной папки. Для установки службы со своими списками отредактируйте их перед первым запуском `service.sh`. Установленная служба читает списки из `/opt/zapret-dy/lists`.
+
+<details>
+<summary><strong>Что внутри архивов</strong></summary>
+
+```text
+zapret-discord-youtube-2.0.0-linux/
+├── bin/                  nfqws2 и 27 образцов
+├── lists/                домены, IP-адреса и исключения
+├── lua/                  6 модулей
+├── utils/                профили JSON, тесты и управление
+├── general.sh            основная стратегия
+├── general (ALT).sh      одна из 23 альтернатив
+├── service.sh            аналог service.bat
+├── install.sh            установка приложения
+├── zapret-desktop.deb    установщик Ubuntu и Debian
+└── README.txt            краткая инструкция
+```
+
+В меню **Code → Download ZIP** GitHub выдаёт исходный код. Для готовой папки используйте кнопки вверху страницы.
+
+</details>
+
+## Возможности
+
+- Управление службой systemd, автозапуском и журналом событий.
+- Сравнение стратегий по HTTP, TLS и ping с сохранением результатов.
+- Настройка Game Filter, IPSet, YouTube WS и образцов UDP.
+- Редактирование списков, проверка обновлений и предпросмотр изменений hosts.
+
+Волна на главном экране показывает состояние службы. Отключить движение можно в **Настройки → Интерфейс → Анимации**.
+
+## Сборка
+
+Для [приложения](desktop/) нужны Python 3.10+, GTK 3 и WebKitGTK 4.1. [Консольная часть](zapret-linux/) использует nfqws2, nftables и NFQUEUE. Готовые файлы предназначены для x86-64. Проверка проводилась в Debian 12. Превью записано в Chromium с демонстрационными данными.
+
+```sh
+python3 desktop/build.py
+python3 -m pytest -q desktop zapret-linux
+python3 packaging/archives.py
+```
+
+Для тестов нужен pytest, для последней команды — утилита `rar`. Исходная сборка [Flowseal 2.0.0](https://github.com/Flowseal/zapret-discord-youtube) использует движок [zapret2](https://github.com/bol-van/zapret2). В комплект Linux входит nfqws2 1.0.9.
