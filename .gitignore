@@ -1,0 +1,14 @@
+/work/
+/verification/
+/zapret-linux.tar.gz
+/dist/*
+!/dist/zapret-desktop.deb
+!/dist/preview.mp4
+!/dist/Zapret.png
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.log
+settings.json
+test-*.json

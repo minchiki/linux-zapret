@@ -1,0 +1,20 @@
+[Unit]
+Description=Zapret Discord YouTube Linux
+After=network.target nftables.service firewalld.service
+
+[Service]
+Type=notify
+WorkingDirectory=/opt/zapret-dy
+RuntimeDirectory=zapret-dy
+ExecStart=/usr/bin/python3 -B /opt/zapret-dy/zapret.py run
+ExecStopPost=/usr/bin/python3 -B /opt/zapret-dy/zapret.py cleanup
+KillMode=mixed
+TimeoutStopSec=10
+Restart=on-failure
+RestartSec=4
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
