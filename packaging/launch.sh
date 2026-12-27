@@ -35,7 +35,7 @@ install -m 644 lua/*.lua "$stage/lua/"
 install -m 644 utils/profiles/*.json "$stage/profiles/"
 install -m 644 utils/LICENSE.txt "$stage/engines/"
 install -m 755 bin/nfqws2 "$stage/engines/linux-x86_64"
-install -m 644 utils/zapret.py utils/probes.py utils/targets.txt utils/zapret-dy.service utils/README.md utils/install.sh "$stage/"
+install -m 644 utils/VERSION utils/*-LICENSE.txt utils/zapret.py utils/probes.py utils/targets.txt utils/zapret-dy.service utils/README.md utils/install.sh "$stage/"
 chmod 755 "$stage"
 case "$mode" in
     service)

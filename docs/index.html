@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Zapret Desktop для Linux</title
+  ><link rel="icon" href="icon.svg" />
+  <style>
+    @font-face {
+      font-family: Inter;
+      src: url(Inter.ttf);
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      width: min(1140px, 90%);
+      background: #101113;
+      color: #f5f6f7;
+      font:
+        16px/1.5 Inter,
+        sans-serif;
+      letter-spacing: -0.02em;
+    }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+    a:hover {
+      color: #bef567;
+    }
+    nav,
+    footer,
+    .brand,
+    .links,
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    nav,
+    footer {
+      padding: 24px 0;
+      border-bottom: 1px solid #2b2d31;
+      font-size: 14px;
+    }
+    .brand {
+      margin-right: auto;
+      gap: 10px;
+      font-weight: 680;
+      font-size: 21px;
+      letter-spacing: -0.06em;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 37% 60%;
+      gap: 3%;
+      align-items: center;
+      padding: clamp(50px, 7vw, 100px) 0;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(44px, 6.1vw, 80px);
+      line-height: 1;
+      letter-spacing: -0.075em;
+      font-weight: 630;
+      margin: 22px 0;
+    }
+    h2 {
+      font-size: 30px;
+      font-weight: 580;
+      letter-spacing: -0.045em;
+    }
+    p {
+      color: #bec2cb;
+      max-width: 37ch;
+    }
+    small {
+      color: #bef567;
+      font-weight: 540;
+    }
+    .links {
+      margin-top: 32px;
+      gap: 19px;
+      font-weight: 570;
+      flex-wrap: wrap;
+    }
+    .cta {
+      background: #bef567;
+      color: #18210e !important;
+      padding: 14px 21px;
+      border-radius: 12px;
+    }
+    .cta:hover {
+      background: #d3ff93;
+    }
+    figure {
+      margin: 0;
+    }
+    figure img {
+      display: block;
+      width: 100%;
+      border: 1px solid #36393f;
+      border-radius: 14px;
+    }
+    .tabs {
+      margin-top: 18px;
+      justify-content: center;
+      gap: 22px;
+    }
+    button {
+      background: none;
+      border: none;
+      color: #b1b5be;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 6px 0;
+      border-bottom: 2px solid transparent;
+    }
+    button[aria-pressed="true"] {
+      color: #bef567;
+      border-color: #bef567;
+    }
+    section {
+      display: grid;
+      grid-template-columns: 40% 60%;
+      border-block: 1px solid #2b2d31;
+      padding: 42px 0;
+    }
+    section p {
+      max-width: 65ch;
+    }
+    pre {
+      overflow: auto;
+      background: #1a1c1f;
+      border-radius: 10px;
+      padding: 18px;
+      font-size: 15px;
+      color: #bef567;
+    }
+    footer {
+      justify-content: space-between;
+      color: #b6bcc5;
+      border: 0;
+    }
+    @media (max-width: 850px) {
+      main,
+      section {
+        display: block;
+      }
+      figure {
+        margin-top: 44px;
+      }
+      h2 {
+        margin-bottom: 20px;
+      }
+      nav,
+      footer {
+        gap: 12px;
+        font-size: 13px;
+      }
+      .brand {
+        font-size: 18px;
+      }
+      .tabs {
+        gap: 14px;
+      }
+      pre {
+        font-size: 13px;
+      }
+      nav .guide {
+        display: none;
+      }
+      .links {
+        gap: 16px;
+      }
+    }
+  </style>
+  <nav>
+    <a class="brand" href="./"
+      ><img src="icon.svg" width="32" height="32" alt="" />Zapret</a
+    ><a
+      class="guide"
+      href="https://github.com/minchiki/linux-zapret/tree/main/desktop"
+      >Руководство</a
+    ><a href="https://github.com/minchiki/linux-zapret">GitHub ↗</a>
+  </nav>
+  <main>
+    <div>
+      <small>Linux x86-64 &nbsp; / &nbsp; v1.3.0</small>
+      <h1>Zapret<br />Desktop</h1>
+      <p>
+        Управляйте службой, редактируйте списки и возвращайтесь к предыдущей
+        версии из одного окна в Ubuntu и Debian.
+      </p>
+      <div class="links">
+        <a
+          class="cta"
+          href="https://github.com/minchiki/linux-zapret/releases/download/v1.3.0/zapret-desktop.deb"
+          >Скачать DEB ↓</a
+        ><a
+          href="https://github.com/minchiki/linux-zapret/releases/download/v1.3.0/linux-zapret-1.3.0-amd64.zip"
+          >ZIP ↓</a
+        ><a
+          href="https://github.com/minchiki/linux-zapret/releases/download/v1.3.0/linux-zapret-1.3.0-amd64.rar"
+          >RAR ↓</a
+        >
+      </div>
+    </div>
+    <figure>
+      <img
+        id="shot"
+        width="1080"
+        style="height: auto"
+        src="update.png"
+        alt="Обновления"
+      />
+      <div class="tabs">
+        <button aria-pressed="true" data-img="update">Обновления</button
+        ><button aria-pressed="false" data-img="lists">Списки</button
+        ><button aria-pressed="false" data-img="english">Светлая тема</button>
+      </div>
+    </figure>
+  </main>
+  <section>
+    <h2>Установка</h2>
+    <div>
+      <p>Откройте терминал в папке со скачанным пакетом и выполните команды.</p>
+      <pre>
+sudo apt install ./zapret-desktop.deb
+zapret-desktop</pre>
+      <p>
+        При первом запуске выберите «Установить службу». Если служба уже
+        установлена, откройте «Обновления» и нажмите «Обновить службу».
+      </p>
+    </div>
+  </section>
+  <footer>
+    <a href="https://github.com/minchiki/linux-zapret/releases/tag/v1.3.0"
+      >Файлы и подпись ↗</a
+    ><a href="https://github.com/minchiki/linux-zapret/issues"
+      >Сообщить об ошибке ↗</a
+    >
+  </footer>
+  <script>
+    const shot = document.querySelector("#shot"),
+      tabs = document.querySelectorAll("button");
+    for (const b of tabs)
+      b.onclick = () => {
+        shot.src = b.dataset.img + ".png";
+        shot.alt = b.textContent;
+        for (const t of tabs) t.setAttribute("aria-pressed", String(t === b));
+      };
+  </script>
+</html>

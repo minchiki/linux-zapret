@@ -1,14 +1,16 @@
-<img src="docs/header.png" alt="Zapret Desktop 1.2.0 для Ubuntu и Debian" width="100%">
+<img src="docs/header.png" alt="Zapret Desktop 1.3.0 для Ubuntu и Debian" width="100%">
 
 <p align="center">
-  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/zapret-desktop.deb"><img src="docs/deb.png" alt="Скачать программу DEB для x86-64" width="32%"></a>
-  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/linux-zapret-1.2.0-amd64.zip"><img src="docs/zip.png" alt="Скачать ZIP со скриптами" width="32%"></a>
-  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/linux-zapret-1.2.0-amd64.rar"><img src="docs/rar.png" alt="Скачать RAR со скриптами" width="32%"></a>
+  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.3.0/zapret-desktop.deb"><img src="docs/deb.png" alt="Скачать программу DEB для x86-64" width="32%"></a>
+  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.3.0/linux-zapret-1.3.0-amd64.zip"><img src="docs/zip.png" alt="Скачать ZIP со скриптами" width="32%"></a>
+  <a href="https://github.com/minchiki/linux-zapret/releases/download/v1.3.0/linux-zapret-1.3.0-amd64.rar"><img src="docs/rar.png" alt="Скачать RAR со скриптами" width="32%"></a>
 </p>
 
-**Для обычной установки выберите [DEB](https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/zapret-desktop.deb).** Если удобнее запускать отдельные стратегии, скачайте [ZIP](https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/linux-zapret-1.2.0-amd64.zip) или [RAR](https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/linux-zapret-1.2.0-amd64.rar). Оба архива содержат тот же установщик, 24 стратегии и папки из исходной сборки.
+**Для обычной установки выберите [DEB](https://github.com/minchiki/linux-zapret/releases/download/v1.3.0/zapret-desktop.deb).** Если удобнее запускать отдельные стратегии, скачайте [ZIP](https://github.com/minchiki/linux-zapret/releases/download/v1.3.0/linux-zapret-1.3.0-amd64.zip) или [RAR](https://github.com/minchiki/linux-zapret/releases/download/v1.3.0/linux-zapret-1.3.0-amd64.rar). Оба архива содержат тот же установщик, 24 стратегии и папки из исходной сборки.
 
-[Все выпуски](https://github.com/minchiki/linux-zapret/releases) · [SHA-256](https://github.com/minchiki/linux-zapret/releases/download/v1.2.0/SHA256SUMS.txt) · [Видео интерфейса](dist/preview.mp4) · [Руководство](desktop/README.md)
+[Все выпуски](https://github.com/minchiki/linux-zapret/releases) · [SHA-256](https://github.com/minchiki/linux-zapret/releases/download/v1.3.0/SHA256SUMS.txt) · [Видео интерфейса](dist/preview.mp4) · [Руководство](desktop/README.md)
+
+[Сайт проекта](https://minchiki.github.io/linux-zapret/) · [История версий](CHANGELOG.md) · [Обновление и откат](desktop/README.md#обновление-и-восстановление)
 
 ## Установка приложения
 
@@ -75,7 +77,22 @@ zapret-discord-youtube-2.0.0-linux/
 
 **Ctrl+F** открывает поиск, **Enter** выбирает совпадение, **F3** и **Shift+F3** переходят между результатами. **Ctrl+S** сохраняет только открытый файл. Черновики других файлов остаются в памяти до закрытия окна.
 
-Кнопка с часами открывает предыдущую сохранённую версию как черновик. Проверьте текст и нажмите **Сохранить**, чтобы восстановить его. Если файл изменился на диске, скопируйте свои правки и нажмите **Сбросить** для повторной загрузки.
+Кнопка с часами открывает историю до пяти сохранений каждого списка. Выбранная версия загружается как черновик. Проверьте текст и нажмите **Сохранить**, чтобы восстановить его. Если файл изменился на диске, скопируйте свои правки и нажмите **Сбросить** для повторной загрузки.
+
+## Обновление и откат
+
+После установки нового DEB заново откройте приложение и перейдите в **Обновления → Обновить службу**. Существующая служба хранится отдельно от приложения. Обновление сохраняет настройки, списки и активные образцы. Откат возвращает данные предыдущей установки.
+
+![Обновления](docs/update.png)
+
+## Проверка выпуска
+
+Для проверки подписи скачайте файлы выпуска, включая `SHA256SUMS.txt` и `SHA256SUMS.sigstore.json`. В папке с ними выполните команды с установленным Cosign.
+
+```sh
+cosign verify-blob --bundle SHA256SUMS.sigstore.json --certificate-identity https://github.com/minchiki/linux-zapret/.github/workflows/sign.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS.txt
+sha256sum --check --ignore-missing SHA256SUMS.txt
+```
 
 ## Сборка
 
@@ -88,3 +105,7 @@ python3 packaging/archives.py
 ```
 
 Для тестов нужен pytest, для последней команды — утилита `rar`. Исходная сборка [Flowseal 2.0.0](https://github.com/Flowseal/zapret-discord-youtube) использует движок [zapret2](https://github.com/bol-van/zapret2). В комплект Linux входит nfqws2 1.0.9.
+
+## Лицензии
+
+[Код проекта](LICENSE), [материалы Flowseal 2.0.0](zapret-linux/FLOWSEAL-LICENSE.txt) и [движок zapret2](zapret-linux/engines/LICENSE.txt) распространяются по MIT. Для шрифта Inter действует [SIL OFL 1.1](desktop/ui/OFL.txt).
